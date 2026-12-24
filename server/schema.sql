@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS classes (id text PRIMARY KEY, name text NOT NULL, section text NOT NULL, room text NOT NULL);
+CREATE TABLE IF NOT EXISTS teachers (id text PRIMARY KEY, name text NOT NULL, email text NOT NULL UNIQUE, subject text NOT NULL);
+CREATE TABLE IF NOT EXISTS students (id text PRIMARY KEY, name text NOT NULL, email text NOT NULL UNIQUE, "classId" text NOT NULL REFERENCES classes(id), joined text NOT NULL, status text NOT NULL);
+CREATE TABLE IF NOT EXISTS attendance (id text PRIMARY KEY, "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE, date text NOT NULL, status text NOT NULL, UNIQUE ("studentId", date));
+CREATE TABLE IF NOT EXISTS grades (id text PRIMARY KEY, "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE, subject text NOT NULL, score text NOT NULL, total text NOT NULL, date text NOT NULL);
+CREATE TABLE IF NOT EXISTS fees (id text PRIMARY KEY, "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE, description text NOT NULL, amount text NOT NULL, status text NOT NULL, date text NOT NULL);
+CREATE TABLE IF NOT EXISTS lessons (id text PRIMARY KEY, "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE, subject text NOT NULL, "teacherId" text NOT NULL REFERENCES teachers(id), date text NOT NULL, time text NOT NULL);
+CREATE TABLE IF NOT EXISTS announcements (id text PRIMARY KEY, title text NOT NULL, body text NOT NULL, date text NOT NULL, audience text NOT NULL);
+CREATE TABLE IF NOT EXISTS users (id text PRIMARY KEY, name text NOT NULL, email text NOT NULL UNIQUE, role text NOT NULL CHECK (role IN ('admin','student','parent')), password text NOT NULL);
+CREATE TABLE IF NOT EXISTS user_students (user_id text REFERENCES users(id) ON DELETE CASCADE, student_id text REFERENCES students(id) ON DELETE CASCADE, PRIMARY KEY(user_id, student_id));
+CREATE TABLE IF NOT EXISTS sessions (token text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires timestamptz NOT NULL);
