@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Campusly
 
 A school management application built with React, TypeScript, Node.js, Express and PostgreSQL.
@@ -41,3 +42,6 @@ Run `npm run build` to type-check and build the frontend. To run the API smoke t
 - `shared/` contains shared record definitions and sample data.
 
 The application models one school workspace. Parent accounts can link to multiple students. Student and parent portals display records for their linked students. Fee records track payment status and do not process payments.
+=======
+# school_management_system
+>>>>>>> a9a34e8e68ea79a991102b1dcfbc8223c835a44c
