@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Printer, X } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 import type { Row } from '../../shared/model';
 import { initials } from '../Dashboard';
 import { downloadEmployeeIdCardPdf } from './teacherExport';
@@ -55,7 +55,7 @@ export function EmployeeIdCard({ teacher, close }: { teacher: Row; close: () => 
      </div>
 
      <div className="id-card id-card-back">
-      <div className="id-card-top secondary"><strong>CONTACT &amp; EMERGENCY DETAILS</strong></div>
+      <div className="id-card-top"><strong>OAKRIDGE ACADEMY</strong><span>CONTACT &amp; EMERGENCY DETAILS</span></div>
       <div className="id-card-back-body">
        <div><b>Email:</b><span>{teacher.email || '—'}</span></div>
        <div><b>Phone:</b><span>{teacher.phone || '—'}</span></div>
@@ -73,7 +73,6 @@ export function EmployeeIdCard({ teacher, close }: { teacher: Row; close: () => 
     {error && <div className="error no-print" role="alert">{error}</div>}
     <div className="modal-actions no-print">
      <button type="button" className="secondary" onClick={close}>Close</button>
-     <button type="button" className="secondary" onClick={() => window.print()}><Printer size={16} /> Print</button>
      <button type="button" className="primary" disabled={busy} onClick={() => void handleDownload()}>
       <Download size={16} /> {busy ? 'Generating…' : 'Download PDF'}
      </button>

@@ -28,6 +28,12 @@
 .tch-eval-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .tch-class-teacher-tag{background:#e2efdf;color:#24563e;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
 .stu-page-card{width:100%;max-width:none;max-height:none;box-shadow:0 3px 9px #263b2910;border:1px solid var(--line)}
+.modal.stu-page-card{
+ width:100%;max-width:none;max-height:none;height:auto;overflow:visible;
+ padding:clamp(16px,3vw,32px);border-radius:16px;box-sizing:border-box
+}
+.modal.stu-page-card .modal-heading{margin-bottom:20px}
+.modal.stu-page-card .stu-form{width:100%}
 
 @media(max-width:1100px){.tch-split-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.tch-filter-bar,.tch-filter-bar.cols-2,.tch-inline-grid,.tch-summary-grid{grid-template-columns:1fr 1fr}}
