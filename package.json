@@ -13,6 +13,7 @@
     "db:seed:grades": "tsx server/seed-grades.ts",
     "db:seed:timetable": "tsx server/seed-timetable.ts",
     "db:seed:fees": "tsx server/seed-fees.ts",
+    "db:seed:history": "tsx server/seed-history.ts",
     "test:smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {

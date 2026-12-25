@@ -24,9 +24,8 @@ export function academicYear(date=dateKey()) {
 }
 export function academicYearOptions(existing:string[]=[]) {
  const current=Number(academicYear().slice(0,4));
- const nearby=[-2,-1,0,1,2].map(offset=>(current+offset)+'-'+(current+offset+1));
- return Array.from(new Set([...nearby,...existing])).filter(y=>
-  /^\d{4}-\d{4}$/.test(y)&&Number(y.slice(5))===Number(y.slice(0,4))+1
+ return Array.from(new Set([academicYear(),...existing])).filter(y=>
+  /^\d{4}-\d{4}$/.test(y)&&Number(y.slice(0,4))<=current&&Number(y.slice(5))===Number(y.slice(0,4))+1
  ).sort().reverse();
 }
 export const defaultFeeCategories:Row[]=[

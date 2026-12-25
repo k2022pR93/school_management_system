@@ -331,7 +331,8 @@ function RecordModal({entity,row,defaults,db,close,save}:{entity:Entity;row?:Row
   {fields[entity].map(f=><label key={f.key}>{f.label}
    {entity==='grades'&&f.key==='subject'?<select required value={values.subject} onChange={e=>change('subject',e.target.value)}>
     <option value="">Select class subject</option>{db.classSubjects.filter(s=>s.classId===values.classId).sort((a,b)=>a.name.localeCompare(b.name)).map(s=><option key={s.id} value={s.name}>{s.name}</option>)}
-   </select>:f.key==='academicYear'?<select required value={values[f.key]} onChange={e=>change(f.key,e.target.value)}>
+   </select>:f.key==='academicYear'?<select required value={academicYearOptions([values[f.key]]).includes(values[f.key])?values[f.key]:''} onChange={e=>change(f.key,e.target.value)}>
+    <option value="" disabled>Select academic year</option>
     {academicYearOptions([values[f.key],...db.grades.map(g=>g.academicYear)]).map(y=><option key={y} value={y}>{y}</option>)}</select>:
     f.ref||f.options?<select required value={values[f.key]} onChange={e=>change(f.key,e.target.value)}><option value="">Select {f.label.toLowerCase()}</option>
     {f.ref?(entity==='grades'&&f.key==='studentId'&&values.classId?db.students.filter(s=>s.classId===values.classId||s.id===values.studentId):db[f.ref]).map(r=><option key={r.id} value={r.id}>{f.ref==='classes'?className(db,r.id):r.name}</option>):f.options?.map(o=><option key={o}>{o}</option>)}</select>:

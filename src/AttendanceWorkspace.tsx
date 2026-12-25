@@ -39,6 +39,7 @@ function DailyRegister({db,save,showStudent}:{db:Database;save:Props['save'];sho
   setYear(value);setDate(value===academicYear()?dateKey():value.slice(0,4)+'-07-01');reset();
  }
  function changeDate(value:string) {
+  if(value&&Number(academicYear(value).slice(0,4))>Number(academicYear().slice(0,4))) return;
   setDate(value);if(value) setYear(academicYear(value));reset();
  }
  async function submit(e:FormEvent) {
