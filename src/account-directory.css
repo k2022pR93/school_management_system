@@ -1,0 +1,10 @@
+.account-filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:18px 20px}
+.account-filters label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;min-width:130px}
+.account-filters label:first-child{flex:1;min-width:190px}
+.account-filters select{height:40px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:0 10px;font:inherit}
+.account-filters .search-box{width:100%}
+.account-count{padding:0 20px 12px;font-size:13px}
+.account-details{display:grid;gap:12px;margin:0}
+.account-details div{display:grid;grid-template-columns:110px 1fr;gap:10px}
+.account-details dt{color:var(--muted);font-weight:600}
+.account-details dd{margin:0;overflow-wrap:anywhere}

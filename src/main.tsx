@@ -4,6 +4,7 @@ import { LayoutDashboard, UsersRound, UserCheck, School, CalendarCheck, Graduati
 import { type Database, type Entity, type Row, type User, type Role, entities, fields, labels, dateKey, academicYear, academicYearOptions, defaultFeeCategories, feeCategoryFor, deriveClassSubjects } from '../shared/model';
 import { seedData, demoUsers } from '../shared/seed';
 import { Login } from './Login';
+import { AccountDirectory } from './AccountDirectory';
 import { Dashboard, initials, displayDate, className } from './Dashboard';
 import { BrandMark } from './SchoolArt';
 import { api } from './api';
@@ -258,7 +259,7 @@ function App() {
     {error&&<div className="error dismiss">{error}<button className="icon-button" onClick={()=>setError('')}><X size={16}/></button></div>}
     {page==='dashboard'?<Dashboard db={db} user={user} go={go}/>:page==='accounts'?<>
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Portal accounts</h1><p>Manage access for school administrators, students and parents.</p></div><button className="primary" onClick={()=>setAccountOpen(true)}><Plus size={18}/> Add account</button></div>
-     <section className="panel table-panel"><div className="table-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Portal</th><th>Linked students</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td>{a.name}</td><td>{a.email}</td><td><span className="badge active">{a.role}</span></td><td>{a.studentIds.map(id=>db.students.find(s=>s.id===id)?.name||'—').join(', ')||'—'}</td></tr>)}</tbody></table>{!accounts.length&&<div className="empty">No accounts to display.</div>}</div></section>
+     <AccountDirectory accounts={accounts} db={db}/>
     </>:page==='students'?<>
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Students</h1><p>Manage school student records.</p></div>
       {user.role==='admin'&&<button className="primary" onClick={()=>setEditing({entity:'students'})}><Plus size={18}/> Add student</button>}</div>
