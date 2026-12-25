@@ -3,10 +3,15 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pool, hashPassword, checkPassword, tokenHash } from './db';
 import { apiActivityLogger, readSmsLogContent, readSmsLogFileNames } from './api-logger';
+import { cleanupStudentUploads, createStudentExtraRouter, generateAdmissionNo, recordStudentHistory } from './students-extra';
 import { defaultFeeCategories, entities, fields, type Entity, type Role, type User } from '../shared/model';
 const app = express();
 app.use(apiActivityLogger);
-app.use(express.json({limit:'100kb'}));
+const jsonParser = express.json({limit:'100kb'});
+app.use((req,res,next)=>{
+ if(req.method==='POST' && /^\/api\/students\/[^/]+\/documents\/?$/.test(req.path)) {next();return;}
+ jsonParser(req,res,next);
+});
 type AuthRequest = Request & { user?: User & { studentIds: string[] } };
 const wrap = (fn: (req: AuthRequest,res: Response,next: NextFunction)=>Promise<unknown>) => (req: Request,res: Response,next: NextFunction) => { Promise.resolve(fn(req,res,next)).catch(next); };
 function cookie(req: Request) { return (req.headers.cookie || '').split(';').map(s=>s.trim()).find(s=>s.startsWith('campus_session='))?.slice(15) || ''; }
@@ -41,6 +46,11 @@ app.get('/api/me',auth,(req: AuthRequest,res)=>res.json(req.user));
 app.get('/api/data',auth,wrap(async(req,res)=>{
  const data: Record<string,unknown> = {};
  for(const entity of entities) data[entity] = (await pool.query(`SELECT * FROM "${entity}" ORDER BY id`)).rows;
+ if(req.user!.role==='admin') {
+  const photos=await pool.query('SELECT DISTINCT ON ("studentId") "studentId", id FROM student_documents WHERE "docType"=\'photo\' ORDER BY "studentId", "uploadedAt" DESC');
+  const photoMap=new Map(photos.rows.map(r=>[String(r.studentId),String(r.id)]));
+  data.students=(data.students as Record<string,string>[]).map(s=>({...s,photoDocId:photoMap.get(s.id)||''}));
+ }
  data.feeStructures=(await pool.query('SELECT * FROM fee_structures ORDER BY description,id')).rows;
  data.feeCategories=(await pool.query('SELECT * FROM fee_categories ORDER BY name')).rows;
  data.classSubjects=(await pool.query('SELECT * FROM class_subjects ORDER BY name')).rows;
@@ -243,6 +253,12 @@ app.post('/api/records/:entity',auth,recordAccess,wrap(async(req,res)=>{
  if(entity==='fees') {const error=await feeRecordError(req.body);if(error) return res.status(400).json({error});}
  const keys=fields[entity].map(f=>f.key), id=randomUUID();
  const result=await pool.query(`INSERT INTO "${entity}" (id,${keys.map(k=>'"'+k+'"').join(',')}) VALUES (${[id,...keys].map((_,i)=>'$'+(i+1)).join(',')}) RETURNING *`,[id,...keys.map(k=>req.body[k].trim())]);
+ if(entity==='students') {
+  const admissionNo=await generateAdmissionNo(pool);
+  await pool.query('UPDATE students SET "admissionNo"=$1 WHERE id=$2 AND "admissionNo"=\'\'',[admissionNo,id]);
+  result.rows[0].admissionNo=result.rows[0].admissionNo||admissionNo;
+  await recordStudentHistory(pool,id,'Created',`Student added (${admissionNo}).`,req.user?.email||req.user?.name||'admin','','Approved').catch(()=>{});
+ }
  res.status(201).json(result.rows[0]);
 }));
 app.put('/api/records/:entity/:id',auth,recordAccess,wrap(async(req,res)=>{
@@ -258,6 +274,7 @@ app.delete('/api/records/:entity/:id',auth,recordAccess,wrap(async(req,res)=>{
  const entity=entityOf(req.params.entity); if(!entity) return res.status(404).json({error:'Unknown collection.'});
  const result=await pool.query(`DELETE FROM "${entity}" WHERE id=$1`,[req.params.id]);
  if(!result.rowCount) return res.status(404).json({error:'Record not found.'});
+ if(entity==='students') await cleanupStudentUploads(req.params.id);
  res.json({ok:true});
 }));
 app.get('/api/accounts',auth,admin,wrap(async(_req,res)=>{
@@ -288,6 +305,7 @@ app.get('/api/logs',auth,admin,wrap(async(req,res)=>{
  const result = await readSmsLogContent(apiFile, date);
  res.json(result);
 }));
+app.use('/api/students', createStudentExtraRouter(auth, admin));
 app.use('/api',(_req,res)=>res.status(404).json({error:'Endpoint not found.'}));
 app.use(express.static(resolve('dist')));
 app.get('*',(_req,res)=>res.sendFile(resolve('dist/index.html')));

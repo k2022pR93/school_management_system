@@ -16,15 +16,18 @@ import { GradeReport } from './GradeReport';
 import { Timetable } from './Timetable';
 import { FeeReport } from './FeeReport';
 import { ApiLogs } from './ApiLogs';
+import { StudentFormModal } from './students/StudentFormModal';
+import { StudentProfileModal } from './students/StudentProfileModal';
+import { StudentIdCard } from './students/StudentIdCard';
 import './style.css';
-const icons = {dashboard:LayoutDashboard,students:UsersRound,teachers:UserCheck,classes:School,attendance:CalendarCheck,grades:GraduationCap,fees:Wallet,lessons:CalendarDays,announcements:Megaphone,accounts:KeyRound,apiLogs:ScrollText};
-type Page = 'dashboard'|'accounts'|'apiLogs'|Entity;
+const icons = {dashboard:LayoutDashboard,students:UsersRound,registration:Plus,teachers:UserCheck,classes:School,attendance:CalendarCheck,grades:GraduationCap,fees:Wallet,lessons:CalendarDays,announcements:Megaphone,accounts:KeyRound,apiLogs:ScrollText};
+type Page = 'dashboard'|'accounts'|'apiLogs'|'registration'|Entity;
 type Account = User & {studentIds:string[]};
-const adminPages:Page[]=['dashboard','students','teachers','classes','attendance','grades','lessons','fees','announcements','accounts','apiLogs'];
+const adminPages:Page[]=['dashboard','students','registration','teachers','classes','attendance','grades','lessons','fees','announcements','accounts','apiLogs'];
 const portalPages:Page[]=['dashboard','attendance','grades','lessons','fees','announcements'];
 const teacherPages:Page[]=['dashboard','classes','attendance','grades','lessons','announcements'];
 const pagePaths:Record<Page,string> = {
- dashboard:'/dashboard',students:'/students',teachers:'/teachers',classes:'/classes',
+ dashboard:'/dashboard',students:'/students',registration:'/students/register',teachers:'/teachers',classes:'/classes',
  attendance:'/attendance',grades:'/grades',lessons:'/timetable',fees:'/fees',
  announcements:'/announcements',accounts:'/accounts',apiLogs:'/api-logs'
 };
@@ -36,7 +39,7 @@ function allowedPage(page:Page, user:User):Page {
  if(user.role==='teacher') return teacherPages.includes(page)?page:'dashboard';
  return (user.role==='admin'?adminPages:portalPages).includes(page)?page:'dashboard';
 }
-function pageLabel(page:Page) { return page==='dashboard'?'Dashboard':page==='accounts'?'Portal accounts':page==='apiLogs'?'API logs':labels[page]; }
+function pageLabel(page:Page) { return page==='dashboard'?'Dashboard':page==='accounts'?'Portal accounts':page==='apiLogs'?'API logs':page==='registration'?'Student registration':labels[page]; }
 function readDemo(): Database {
  try {
   const saved=localStorage.getItem('campusly-data-v1');
@@ -88,6 +91,7 @@ function App() {
  const [menu,setMenu]=useState(false), [search,setSearch]=useState(''), [error,setError]=useState('');
  const [editing,setEditing]=useState<{entity:Entity;row?:Row;defaults?:Record<string,string>}|null>(null), [deleting,setDeleting]=useState<{entity:Entity;row:Row}|null>(null);
  const [accounts,setAccounts]=useState<Account[]>([]), [accountOpen,setAccountOpen]=useState(false);
+ const [studentForm,setStudentForm]=useState<{row?:Row}|null>(null), [studentProfileId,setStudentProfileId]=useState<string|null>(null), [studentIdCard,setStudentIdCard]=useState<Row|null>(null);
  useEffect(()=>{
   const role=sessionStorage.getItem('campusly-demo-role');
   if(role && Object.prototype.hasOwnProperty.call(demoUsers,role)) {
@@ -240,14 +244,18 @@ function App() {
  if(!ready) return <div className="loading"><BrandMark/> Loading Campusly…</div>;
  if(!user) return <Login onLogin={u=>{sessionStorage.removeItem('campusly-demo-role');setUser(u);setDemo(false);}}/>;
  const pages=user.role==='admin'?adminPages:user.role==='teacher'?teacherPages:portalPages;
- const rows=page!=='dashboard'&&page!=='accounts'&&page!=='apiLogs'?db[page].filter(r=>Object.values(r).some(v=>v.toLowerCase().includes(search.toLowerCase()))):[];
+ const rows=page!=='dashboard'&&page!=='accounts'&&page!=='apiLogs'&&page!=='registration'?db[page].filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase()))):[];
  return <div className="app-shell">
   {menu&&<div className="scrim" onClick={()=>setMenu(false)}/>}
   <aside className={'sidebar '+(menu?'open':'')}>
    <div className="brand side-brand"><BrandMark/><span>Campusly</span><button className="mobile-close icon-button" onClick={()=>setMenu(false)}><X size={20}/></button></div>
    <div className="school-switch"><span className="school-icon"><School size={20}/></span><div><b>Oakridge Academy</b><small>School workspace</small></div></div>
    <div className="nav-caption">WORKSPACE</div>
-   <nav>{pages.map(p=>{const Icon=icons[p];return <button key={p} className={'nav-item '+(page===p?'active':'')} onClick={()=>go(p)}><Icon size={19}/><span>{pageLabel(p)}</span>{page===p&&<ChevronRight size={15} className="nav-arrow"/>}</button>;})}</nav>
+   <nav>{pages.filter(p=>p!=='registration').map(p=>{const Icon=icons[p];return <React.Fragment key={p}><button className={'nav-item '+(page===p||(p==='students'&&page==='registration')?'active':'')} onClick={()=>go(p)}><Icon size={19}/><span>{pageLabel(p)}</span>{page===p&&<ChevronRight size={15} className="nav-arrow"/>}</button>
+    {p==='students'&&user.role==='admin'&&(page==='students'||page==='registration')&&<div className="student-subnav">
+     <button className={page==='students'?'selected':''} onClick={()=>go('students')}>Student list</button>
+     <button className={page==='registration'?'selected':''} onClick={()=>go('registration')}>Registration</button>
+    </div>}</React.Fragment>;})}</nav>
    <div className="sidebar-bottom"><div className="profile"><span className="avatar a0">{initials(user.name)}</span><div><b>{user.name}</b><small>{user.role==='admin'?'School Admin':user.role==='teacher'?'Teacher':user.role==='student'?'Student':'Parent'}</small></div></div>
     <button className="logout" onClick={logout}><LogOut size={17}/> {demo?'Exit demo':'Sign out'}</button></div>
   </aside>
@@ -260,10 +268,13 @@ function App() {
     {page==='dashboard'?<Dashboard db={db} user={user} go={go}/>:page==='apiLogs'?<ApiLogs demo={demo}/>:page==='accounts'?<>
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Portal accounts</h1><p>Manage access for school administrators, students and parents.</p></div><button className="primary" onClick={()=>setAccountOpen(true)}><Plus size={18}/> Add account</button></div>
      <AccountDirectory accounts={accounts} db={db}/>
+    </>:page==='registration'?<>
+     <div className="page-heading"><h1>Student registration</h1></div>
+     {dataReady?<StudentFormModal page db={db} close={()=>go('students')} onSaved={async()=>{if(!demo) setDb(await api<Database>('/data'));}}/>:<div className="panel muted">Loading registration…</div>}
     </>:page==='students'?<>
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Students</h1><p>Manage school student records.</p></div>
-      {user.role==='admin'&&<button className="primary" onClick={()=>setEditing({entity:'students'})}><Plus size={18}/> Add student</button>}</div>
-     {dataReady?<StudentList db={db} admin={user.role==='admin'} edit={row=>setEditing({entity:'students',row})} remove={row=>setDeleting({entity:'students',row})}/>:<div className="panel muted">Loading students…</div>}
+      {user.role==='admin'&&<button className="primary" onClick={()=>demo?setEditing({entity:'students'}):go('registration')}><Plus size={18}/> Add student</button>}</div>
+     {dataReady?<StudentList db={db} admin={user.role==='admin'} edit={row=>demo?setEditing({entity:'students',row}):setStudentForm({row})} remove={row=>setDeleting({entity:'students',row})} viewProfile={demo?undefined:row=>setStudentProfileId(row.id)} openIdCard={demo?undefined:row=>setStudentIdCard(row)}/>:<div className="panel muted">Loading students…</div>}
     </>:page==='teachers'?<>
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Teachers</h1><p>Manage school teacher records.</p></div>
       {user.role==='admin'&&<button className="primary" onClick={()=>setEditing({entity:'teachers'})}><Plus size={18}/> Add teacher</button>}</div>
@@ -303,6 +314,9 @@ function App() {
   {editing&&<RecordModal entity={editing.entity} row={editing.row} defaults={editing.defaults} db={db} close={()=>setEditing(null)} save={saveRecord}/>}
   {deleting&&<Modal title="Delete record?" close={()=>setDeleting(null)}><p className="muted">This will permanently delete the record and any dependent records.</p><div className="modal-actions"><button className="secondary" onClick={()=>setDeleting(null)}>Cancel</button><button className="delete-button" onClick={deleteRecord}>Delete record</button></div></Modal>}
   {accountOpen&&<AccountModal db={db} close={()=>setAccountOpen(false)} save={saveAccount} demo={demo}/>}
+  {studentForm&&<StudentFormModal db={db} row={studentForm.row} close={()=>setStudentForm(null)} onSaved={async()=>{if(!demo) setDb(await api<Database>('/data'));}}/>}
+  {studentProfileId&&<StudentProfileModal studentId={studentProfileId} db={db} close={()=>setStudentProfileId(null)} onEdit={row=>{setStudentProfileId(null);setStudentForm({row});}} onChanged={async()=>{if(!demo) setDb(await api<Database>('/data'));}}/>}
+  {studentIdCard&&<StudentIdCard student={studentIdCard} db={db} close={()=>setStudentIdCard(null)}/>}
  </div>;
 }
 function singular(e:Entity) { return ({students:'student',teachers:'teacher',classes:'class',attendance:'attendance record',grades:'grade',fees:'fee',lessons:'lesson',announcements:'announcement'})[e]; }

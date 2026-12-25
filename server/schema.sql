@@ -90,3 +90,92 @@ CREATE TABLE IF NOT EXISTS api_logs (
 );
 CREATE INDEX IF NOT EXISTS api_logs_file_date_idx ON api_logs (api_file, log_date, created_at DESC);
 CREATE INDEX IF NOT EXISTS api_logs_date_idx ON api_logs (log_date, created_at DESC);
+CREATE TABLE IF NOT EXISTS student_admission_counters (
+ year text PRIMARY KEY,
+ seq integer NOT NULL DEFAULT 0
+);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "admissionNo" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "registrationType" text NOT NULL DEFAULT 'New';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "registrationStatus" text NOT NULL DEFAULT 'Approved';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "academicYear" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "section" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "firstName" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "middleName" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "lastName" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "dateOfBirth" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "gender" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "bloodGroup" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "nationality" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "motherTongue" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "phone" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "aadhaarNo" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "category" text NOT NULL DEFAULT 'General';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "caste" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "religion" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "fatherName" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "fatherPhone" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "fatherOccupation" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "fatherEmail" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "motherName" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "motherPhone" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "motherOccupation" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "motherEmail" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "guardianName" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "guardianRelation" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "guardianPhone" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "currentAddress" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "permanentAddress" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "city" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "state" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "postalCode" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "country" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "previousSchool" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "previousClass" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "previousBoard" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "tcNumber" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "tcDate" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "previousPercentage" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "emergencyContactName" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "emergencyContactRelation" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "emergencyContactPhone" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "allergies" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "medicalConditions" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "medications" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "doctorName" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "doctorPhone" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "regFeeAmount" text NOT NULL DEFAULT '0';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "regFeeStatus" text NOT NULL DEFAULT 'Pending';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "regFeeReceiptNo" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "regFeePaidDate" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "regFeePaymentMode" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "reviewNote" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "reviewedBy" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "reviewedAt" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "transferSchool" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "transferDate" text NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS "transferReason" text NOT NULL DEFAULT '';
+CREATE UNIQUE INDEX IF NOT EXISTS students_admission_no_unique ON students ("admissionNo") WHERE "admissionNo" <> '';
+CREATE TABLE IF NOT EXISTS student_documents (
+ id text PRIMARY KEY,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "docType" text NOT NULL,
+ label text NOT NULL,
+ "fileName" text NOT NULL,
+ "storedName" text NOT NULL,
+ "mimeType" text NOT NULL,
+ "fileSize" integer NOT NULL,
+ "uploadedBy" text NOT NULL DEFAULT '',
+ "uploadedAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS student_docs_student_idx ON student_documents ("studentId");
+CREATE TABLE IF NOT EXISTS student_history (
+ id text PRIMARY KEY,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ action text NOT NULL,
+ details text NOT NULL,
+ "previousStatus" text NOT NULL DEFAULT '',
+ "newStatus" text NOT NULL DEFAULT '',
+ "performedBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS student_history_student_idx ON student_history ("studentId", "createdAt" DESC);

@@ -29,6 +29,7 @@ export const knownApiFiles = [
 
 const ENTRY_DELIMITER = '================================================================================';
 const SENSITIVE_KEY = /password|token|secret|cookie|authorization|set-cookie/i;
+const FILE_DATA_KEY = /contentBase64|dataUrl|fileData/i;
 const MAX_JSON_BYTES = 64 * 1024;
 
 let writeQueue: Promise<void> = Promise.resolve();
@@ -42,6 +43,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
   if (clean === '/api/accounts' || clean.startsWith('/api/accounts/')) return 'accounts.ts';
+  if (clean === '/api/students' || clean.startsWith('/api/students/')) return 'students.ts';
   if (clean === '/api/logs' || clean.startsWith('/api/logs/')) return 'api-logs.ts';
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {
@@ -60,7 +62,7 @@ function redactValue(value: unknown, seen = new WeakSet<object>()): unknown {
   if (Array.isArray(value)) return value.map(item => redactValue(item, seen));
   const out: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
-    out[key] = SENSITIVE_KEY.test(key) ? '[REDACTED]' : redactValue(val, seen);
+    out[key] = SENSITIVE_KEY.test(key) ? '[REDACTED]' : FILE_DATA_KEY.test(key) ? '[FILE_DATA_OMITTED]' : redactValue(val, seen);
   }
   return out;
 }
