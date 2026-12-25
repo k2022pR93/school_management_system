@@ -2,8 +2,10 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import { randomBytes, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pool, hashPassword, checkPassword, tokenHash } from './db';
+import { apiActivityLogger, readSmsLogContent, readSmsLogFileNames } from './api-logger';
 import { defaultFeeCategories, entities, fields, type Entity, type Role, type User } from '../shared/model';
 const app = express();
+app.use(apiActivityLogger);
 app.use(express.json({limit:'100kb'}));
 type AuthRequest = Request & { user?: User & { studentIds: string[] } };
 const wrap = (fn: (req: AuthRequest,res: Response,next: NextFunction)=>Promise<unknown>) => (req: Request,res: Response,next: NextFunction) => { Promise.resolve(fn(req,res,next)).catch(next); };
@@ -30,6 +32,8 @@ app.post('/api/login',wrap(async(req,res)=>{
  res.cookie('campus_session',token,{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',maxAge:43200000,path:'/'});
  const links = await pool.query('SELECT student_id FROM user_students WHERE user_id=$1',[user.id]);
  const teacher = await pool.query('SELECT teacher_id FROM user_teachers WHERE user_id=$1',[user.id]);
+ const studentIds = links.rows.map(r=>r.student_id);
+ req.user = {id:user.id,name:user.name,email:user.email,role:user.role,studentIds,studentId:studentIds[0],teacherId:teacher.rows[0]?.teacher_id};
  return res.json({id:user.id,name:user.name,email:user.email,role:user.role,studentId:links.rows[0]?.student_id,teacherId:teacher.rows[0]?.teacher_id});
 }));
 app.post('/api/logout',wrap(async(req,res)=>{ if(cookie(req)) await pool.query('DELETE FROM sessions WHERE token=$1',[tokenHash(cookie(req))]); res.clearCookie('campus_session',{path:'/'}); res.json({ok:true}); }));
@@ -272,11 +276,28 @@ app.post('/api/accounts',auth,admin,wrap(async(req,res)=>{
   await client.query('COMMIT'); res.status(201).json({id,name,email,role,studentIds});
  } catch(e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
 }));
+app.get('/api/logs/files',auth,admin,wrap(async(_req,res)=>{
+ const files = await readSmsLogFileNames();
+ res.json({files});
+}));
+app.get('/api/logs',auth,admin,wrap(async(req,res)=>{
+ const apiFile = typeof req.query.apiFile==='string' ? req.query.apiFile.trim() : '';
+ const date = typeof req.query.date==='string' ? req.query.date.trim() : '';
+ if(!apiFile || !date) return res.status(400).json({error:'Select both an API file name and a date.'});
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({error:'Date must use YYYY-MM-DD format.'});
+ const result = await readSmsLogContent(apiFile, date);
+ res.json(result);
+}));
 app.use('/api',(_req,res)=>res.status(404).json({error:'Endpoint not found.'}));
 app.use(express.static(resolve('dist')));
 app.get('*',(_req,res)=>res.sendFile(resolve('dist/index.html')));
-app.use((err: Error & {code?:string},_req: Request,res: Response,_next: NextFunction)=>{
+app.use((err: Error & {code?:string;status?:number;type?:string},_req: Request,res: Response,_next: NextFunction)=>{
  console.error(err);
+ res.locals.apiError = {name:err.name,message:err.message,code:err.code,stack:err.stack};
+ if(err.type==='entity.parse.failed'||err.status===400) {
+  res.status(400).json({error:'Invalid JSON request body.'});
+  return;
+ }
  res.status(err.code==='23505'||err.code==='23503'?409:500).json({error:err.code==='23505'?'A record with these details already exists.':err.code==='23503'?'A linked record is missing or still in use.':'Unable to complete the request. Check the database connection.'});
 });
 app.listen(Number(process.env.PORT || 3001),()=>console.log('Campusly API listening on '+(process.env.PORT || 3001)));

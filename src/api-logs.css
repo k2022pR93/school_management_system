@@ -1,0 +1,31 @@
+.api-log-filters{padding:18px 20px;margin-bottom:16px}
+.api-log-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.api-log-filter-grid label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:700;min-width:0}
+.api-log-error{margin-bottom:16px}
+.api-log-viewer{padding:0;overflow:hidden}
+.api-log-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:#f7f9f5;font-size:12px}
+.api-log-file-label{font-family:'SFMono-Regular',Consolas,'Courier New',monospace;font-weight:700;color:var(--deep)}
+.api-log-textarea{
+ display:block;
+ width:100%;
+ min-height:520px;
+ height:68vh;
+ border:0;
+ margin:0;
+ padding:16px 18px;
+ background-color:#000000;
+ color:#ffffff;
+ font-family:'Consolas','SFMono-Regular','Liberation Mono','Courier New',monospace;
+ font-size:13px;
+ line-height:1.55;
+ white-space:pre;
+ overflow-y:auto;
+ overflow-x:auto;
+ resize:vertical;
+ outline:none;
+}
+.api-log-textarea::placeholder{color:#a8a8a8}
+.api-log-textarea:focus-visible{outline:2px solid #8bb69a;outline-offset:-2px}
+.spin{animation:api-log-spin .9s linear infinite}
+@keyframes api-log-spin{to{transform:rotate(360deg)}}
+@media(max-width:640px){.api-log-filter-grid{grid-template-columns:1fr}.api-log-filters{padding:14px}.api-log-textarea{min-height:420px;padding:12px;font-size:12px}}

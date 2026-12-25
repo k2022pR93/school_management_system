@@ -71,3 +71,22 @@ INSERT INTO class_subjects (id,"classId",name)
  WHERE "classId" IS NOT NULL AND trim(subject)<>''
  GROUP BY "classId",lower(trim(subject))
  ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS api_logs (
+ id text PRIMARY KEY,
+ api_file text NOT NULL,
+ method text NOT NULL,
+ path text NOT NULL,
+ status_code integer NOT NULL,
+ outcome text NOT NULL CHECK (outcome IN ('success','failed','error')),
+ request_json jsonb,
+ response_json jsonb,
+ error_details text,
+ duration_ms integer NOT NULL DEFAULT 0,
+ user_id text,
+ user_email text,
+ user_role text,
+ log_date text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS api_logs_file_date_idx ON api_logs (api_file, log_date, created_at DESC);
+CREATE INDEX IF NOT EXISTS api_logs_date_idx ON api_logs (log_date, created_at DESC);

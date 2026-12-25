@@ -1,6 +1,6 @@
 import React, { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { LayoutDashboard, UsersRound, UserCheck, School, CalendarCheck, GraduationCap, Wallet, CalendarDays, Megaphone, KeyRound, LogOut, Menu, X, Search, Plus, Pencil, Trash2, ChevronRight, ChevronDown, CircleHelp, Check, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, UsersRound, UserCheck, School, CalendarCheck, GraduationCap, Wallet, CalendarDays, Megaphone, KeyRound, ScrollText, LogOut, Menu, X, Search, Plus, Pencil, Trash2, ChevronRight, ChevronDown, CircleHelp, Check, ShieldCheck } from 'lucide-react';
 import { type Database, type Entity, type Row, type User, type Role, entities, fields, labels, dateKey, academicYear, academicYearOptions, defaultFeeCategories, feeCategoryFor, deriveClassSubjects } from '../shared/model';
 import { seedData, demoUsers } from '../shared/seed';
 import { Login } from './Login';
@@ -15,17 +15,18 @@ import { AttendanceWorkspace } from './AttendanceWorkspace';
 import { GradeReport } from './GradeReport';
 import { Timetable } from './Timetable';
 import { FeeReport } from './FeeReport';
+import { ApiLogs } from './ApiLogs';
 import './style.css';
-const icons = {dashboard:LayoutDashboard,students:UsersRound,teachers:UserCheck,classes:School,attendance:CalendarCheck,grades:GraduationCap,fees:Wallet,lessons:CalendarDays,announcements:Megaphone,accounts:KeyRound};
-type Page = 'dashboard'|'accounts'|Entity;
+const icons = {dashboard:LayoutDashboard,students:UsersRound,teachers:UserCheck,classes:School,attendance:CalendarCheck,grades:GraduationCap,fees:Wallet,lessons:CalendarDays,announcements:Megaphone,accounts:KeyRound,apiLogs:ScrollText};
+type Page = 'dashboard'|'accounts'|'apiLogs'|Entity;
 type Account = User & {studentIds:string[]};
-const adminPages:Page[]=['dashboard','students','teachers','classes','attendance','grades','lessons','fees','announcements','accounts'];
+const adminPages:Page[]=['dashboard','students','teachers','classes','attendance','grades','lessons','fees','announcements','accounts','apiLogs'];
 const portalPages:Page[]=['dashboard','attendance','grades','lessons','fees','announcements'];
 const teacherPages:Page[]=['dashboard','classes','attendance','grades','lessons','announcements'];
 const pagePaths:Record<Page,string> = {
  dashboard:'/dashboard',students:'/students',teachers:'/teachers',classes:'/classes',
  attendance:'/attendance',grades:'/grades',lessons:'/timetable',fees:'/fees',
- announcements:'/announcements',accounts:'/accounts'
+ announcements:'/announcements',accounts:'/accounts',apiLogs:'/api-logs'
 };
 function pageFromPath():Page {
  const path=window.location.pathname.replace(/\/+$/,'') || '/';
@@ -35,7 +36,7 @@ function allowedPage(page:Page, user:User):Page {
  if(user.role==='teacher') return teacherPages.includes(page)?page:'dashboard';
  return (user.role==='admin'?adminPages:portalPages).includes(page)?page:'dashboard';
 }
-function pageLabel(page:Page) { return page==='dashboard'?'Dashboard':page==='accounts'?'Portal accounts':labels[page]; }
+function pageLabel(page:Page) { return page==='dashboard'?'Dashboard':page==='accounts'?'Portal accounts':page==='apiLogs'?'API logs':labels[page]; }
 function readDemo(): Database {
  try {
   const saved=localStorage.getItem('campusly-data-v1');
@@ -239,7 +240,7 @@ function App() {
  if(!ready) return <div className="loading"><BrandMark/> Loading Campusly…</div>;
  if(!user) return <Login onLogin={u=>{sessionStorage.removeItem('campusly-demo-role');setUser(u);setDemo(false);}}/>;
  const pages=user.role==='admin'?adminPages:user.role==='teacher'?teacherPages:portalPages;
- const rows=page!=='dashboard'&&page!=='accounts'?db[page].filter(r=>Object.values(r).some(v=>v.toLowerCase().includes(search.toLowerCase()))):[];
+ const rows=page!=='dashboard'&&page!=='accounts'&&page!=='apiLogs'?db[page].filter(r=>Object.values(r).some(v=>v.toLowerCase().includes(search.toLowerCase()))):[];
  return <div className="app-shell">
   {menu&&<div className="scrim" onClick={()=>setMenu(false)}/>}
   <aside className={'sidebar '+(menu?'open':'')}>
@@ -256,7 +257,7 @@ function App() {
    </header>
    <main className="content">
     {error&&<div className="error dismiss">{error}<button className="icon-button" onClick={()=>setError('')}><X size={16}/></button></div>}
-    {page==='dashboard'?<Dashboard db={db} user={user} go={go}/>:page==='accounts'?<>
+    {page==='dashboard'?<Dashboard db={db} user={user} go={go}/>:page==='apiLogs'?<ApiLogs demo={demo}/>:page==='accounts'?<>
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Portal accounts</h1><p>Manage access for school administrators, students and parents.</p></div><button className="primary" onClick={()=>setAccountOpen(true)}><Plus size={18}/> Add account</button></div>
      <AccountDirectory accounts={accounts} db={db}/>
     </>:page==='students'?<>
