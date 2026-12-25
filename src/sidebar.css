@@ -1,0 +1,11 @@
+.app-shell .menu-button{display:inline-flex}
+.nav-group{display:flex;align-items:center;gap:2px}
+.nav-group .nav-item{flex:1;min-width:0}
+.nav-expand{display:grid;place-items:center;width:32px;height:36px;border-radius:8px;color:var(--muted);flex-shrink:0}
+.nav-expand:hover{background:#e7efe4;color:var(--deep)}
+.sidebar-collapsed .sidebar{transform:translateX(-100%);visibility:hidden}
+.sidebar-collapsed .workspace{margin-left:0;width:100%}
+@media(max-width:800px){
+ .app-shell .sidebar{visibility:hidden}
+ .app-shell .sidebar.open{visibility:visible}
+}

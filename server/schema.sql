@@ -179,3 +179,144 @@ CREATE TABLE IF NOT EXISTS student_history (
  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS student_history_student_idx ON student_history ("studentId", "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS staff_employee_counters (
+ year text PRIMARY KEY,
+ seq integer NOT NULL DEFAULT 0
+);
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "employeeId" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "staffType" text NOT NULL DEFAULT 'Teaching';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "designation" text NOT NULL DEFAULT 'Teacher';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "department" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "employmentType" text NOT NULL DEFAULT 'Full-Time';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "status" text NOT NULL DEFAULT 'Active';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "phone" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "gender" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "dateOfBirth" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "bloodGroup" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "joiningDate" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "qualification" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "experienceYears" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "specialization" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "aadhaarNo" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "panNo" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "address" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "city" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "state" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "postalCode" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "emergencyContactName" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "emergencyContactPhone" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "bankName" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "accountNo" text NOT NULL DEFAULT '';
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS "ifscCode" text NOT NULL DEFAULT '';
+CREATE UNIQUE INDEX IF NOT EXISTS teachers_employee_id_unique ON teachers ("employeeId") WHERE "employeeId" <> '';
+CREATE TABLE IF NOT EXISTS teacher_subjects (
+ id text PRIMARY KEY,
+ "teacherId" text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+ subject text NOT NULL,
+ "classId" text REFERENCES classes(id) ON DELETE CASCADE,
+ "academicYear" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS teacher_subjects_teacher_idx ON teacher_subjects ("teacherId");
+CREATE TABLE IF NOT EXISTS teacher_classes (
+ id text PRIMARY KEY,
+ "teacherId" text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+ "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+ "academicYear" text NOT NULL,
+ "isClassTeacher" boolean NOT NULL DEFAULT false,
+ "createdAt" timestamptz NOT NULL DEFAULT now(),
+ UNIQUE ("teacherId", "classId", "academicYear")
+);
+CREATE INDEX IF NOT EXISTS teacher_classes_teacher_idx ON teacher_classes ("teacherId", "academicYear");
+CREATE TABLE IF NOT EXISTS staff_attendance (
+ id text PRIMARY KEY,
+ "teacherId" text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+ date text NOT NULL,
+ status text NOT NULL CHECK (status IN ('Present','Absent','Late','Half Day','On Leave')),
+ notes text NOT NULL DEFAULT '',
+ UNIQUE ("teacherId", date)
+);
+CREATE INDEX IF NOT EXISTS staff_attendance_date_idx ON staff_attendance (date);
+CREATE TABLE IF NOT EXISTS staff_leaves (
+ id text PRIMARY KEY,
+ "teacherId" text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+ "leaveType" text NOT NULL CHECK ("leaveType" IN ('Casual','Sick','Earned','Unpaid','Maternity','Other')),
+ "startDate" text NOT NULL,
+ "endDate" text NOT NULL,
+ days integer NOT NULL DEFAULT 1,
+ reason text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Approved','Rejected')),
+ "reviewNote" text NOT NULL DEFAULT '',
+ "reviewedBy" text NOT NULL DEFAULT '',
+ "reviewedAt" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_leaves_teacher_idx ON staff_leaves ("teacherId", "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS staff_salaries (
+ "teacherId" text PRIMARY KEY REFERENCES teachers(id) ON DELETE CASCADE,
+ "basicSalary" numeric(12,2) NOT NULL DEFAULT 0,
+ hra numeric(12,2) NOT NULL DEFAULT 0,
+ allowances numeric(12,2) NOT NULL DEFAULT 0,
+ "pfDeduction" numeric(12,2) NOT NULL DEFAULT 0,
+ "taxDeduction" numeric(12,2) NOT NULL DEFAULT 0,
+ "otherDeduction" numeric(12,2) NOT NULL DEFAULT 0,
+ "effectiveFrom" text NOT NULL DEFAULT '',
+ "updatedAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS staff_payroll (
+ id text PRIMARY KEY,
+ "teacherId" text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+ month text NOT NULL,
+ "workingDays" integer NOT NULL DEFAULT 26,
+ "presentDays" numeric(6,2) NOT NULL DEFAULT 0,
+ "paidLeaveDays" numeric(6,2) NOT NULL DEFAULT 0,
+ "unpaidLeaveDays" numeric(6,2) NOT NULL DEFAULT 0,
+ "basicSalary" numeric(12,2) NOT NULL DEFAULT 0,
+ hra numeric(12,2) NOT NULL DEFAULT 0,
+ allowances numeric(12,2) NOT NULL DEFAULT 0,
+ "grossSalary" numeric(12,2) NOT NULL DEFAULT 0,
+ "pfDeduction" numeric(12,2) NOT NULL DEFAULT 0,
+ "taxDeduction" numeric(12,2) NOT NULL DEFAULT 0,
+ "otherDeduction" numeric(12,2) NOT NULL DEFAULT 0,
+ "leaveDeduction" numeric(12,2) NOT NULL DEFAULT 0,
+ "totalDeductions" numeric(12,2) NOT NULL DEFAULT 0,
+ "netSalary" numeric(12,2) NOT NULL DEFAULT 0,
+ status text NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Paid')),
+ "paymentMode" text NOT NULL DEFAULT '',
+ "paidDate" text NOT NULL DEFAULT '',
+ "referenceNo" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now(),
+ UNIQUE ("teacherId", month)
+);
+CREATE INDEX IF NOT EXISTS staff_payroll_month_idx ON staff_payroll (month);
+CREATE TABLE IF NOT EXISTS staff_documents (
+ id text PRIMARY KEY,
+ "teacherId" text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+ "docType" text NOT NULL,
+ label text NOT NULL,
+ "fileName" text NOT NULL,
+ "storedName" text NOT NULL,
+ "mimeType" text NOT NULL,
+ "fileSize" integer NOT NULL,
+ "uploadedBy" text NOT NULL DEFAULT '',
+ "uploadedAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_docs_teacher_idx ON staff_documents ("teacherId");
+CREATE TABLE IF NOT EXISTS teacher_evaluations (
+ id text PRIMARY KEY,
+ "teacherId" text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+ "academicYear" text NOT NULL,
+ period text NOT NULL,
+ punctuality integer NOT NULL CHECK (punctuality BETWEEN 1 AND 5),
+ "teachingQuality" integer NOT NULL CHECK ("teachingQuality" BETWEEN 1 AND 5),
+ "subjectKnowledge" integer NOT NULL CHECK ("subjectKnowledge" BETWEEN 1 AND 5),
+ "studentEngagement" integer NOT NULL CHECK ("studentEngagement" BETWEEN 1 AND 5),
+ professionalism integer NOT NULL CHECK (professionalism BETWEEN 1 AND 5),
+ "overallRating" numeric(4,2) NOT NULL,
+ strengths text NOT NULL DEFAULT '',
+ improvements text NOT NULL DEFAULT '',
+ comments text NOT NULL DEFAULT '',
+ "evaluatedBy" text NOT NULL DEFAULT '',
+ "evaluatedAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS teacher_eval_teacher_idx ON teacher_evaluations ("teacherId", "evaluatedAt" DESC);

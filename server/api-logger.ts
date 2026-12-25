@@ -44,6 +44,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
   if (clean === '/api/accounts' || clean.startsWith('/api/accounts/')) return 'accounts.ts';
   if (clean === '/api/students' || clean.startsWith('/api/students/')) return 'students.ts';
+  if (clean === '/api/teachers' || clean.startsWith('/api/teachers/')) return 'teachers.ts';
   if (clean === '/api/logs' || clean.startsWith('/api/logs/')) return 'api-logs.ts';
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {

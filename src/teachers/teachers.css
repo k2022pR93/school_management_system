@@ -1,0 +1,34 @@
+.tch-workspace-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.tch-workspace-tabs button{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--muted);font-weight:600;font-size:13px}
+.tch-workspace-tabs button.active{background:#dcebdd;color:var(--green);border-color:#a7c6aa}
+.tch-filter-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.tch-filter-bar.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tch-filter-bar label{font-size:12px;min-width:0}
+.tch-filter-bar select,.tch-filter-bar input{height:38px;border:1px solid #d7e0d4;border-radius:9px;background:#fff;color:var(--ink);padding:0 10px;font-size:13px;font-weight:400;width:100%}
+.tch-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.tch-stat-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 15px;box-shadow:0 3px 9px #263b290d}
+.tch-stat-card small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.tch-stat-card strong{display:block;font-family:Manrope,'DM Sans',Arial,sans-serif;font-size:24px;margin-top:3px;color:var(--ink)}
+.tch-split-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.tch-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.tch-card-head h2,.tch-card-head h3{font-size:16px;color:var(--deep)}
+.tch-form-inline{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;padding:14px;background:#f7faf5;border:1px solid var(--line);border-radius:10px}
+.tch-inline-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tch-inline-grid .span-2{grid-column:1 / -1}
+.tch-form-inline input,.tch-form-inline select,.tch-form-inline textarea{min-height:38px;border:1px solid #d7e0d4;border-radius:8px;padding:7px 10px;background:#fff;color:var(--ink);font-weight:400;width:100%}
+.tch-badge-leave{background:#e2ebf8;color:#35598a}
+.tch-badge-half{background:#faecd6;color:#8a5c27}
+.tch-rating-stars{display:inline-flex;align-items:center;gap:4px;color:#b27a1d;font-weight:700}
+.tch-row-note{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+.tch-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tch-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.tch-msg{background:#e2efdf;color:#2c5e3c;border:1px solid #bcd5b7;padding:10px 13px;border-radius:9px;font-size:13px;margin:12px 20px}
+.tch-table-select,.tch-table-input{min-width:130px;height:34px;border:1px solid #d7e0d4;border-radius:7px;padding:0 8px;background:#fff;color:var(--ink)}
+.tch-eval-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fbfcfa;display:flex;flex-direction:column;gap:6px}
+.tch-eval-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tch-class-teacher-tag{background:#e2efdf;color:#24563e;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.stu-page-card{width:100%;max-width:none;max-height:none;box-shadow:0 3px 9px #263b2910;border:1px solid var(--line)}
+
+@media(max-width:1100px){.tch-split-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.tch-filter-bar,.tch-filter-bar.cols-2,.tch-inline-grid,.tch-summary-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.tch-filter-bar,.tch-filter-bar.cols-2,.tch-inline-grid,.tch-summary-grid{grid-template-columns:1fr}}

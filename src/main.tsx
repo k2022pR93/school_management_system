@@ -19,33 +19,45 @@ import { ApiLogs } from './ApiLogs';
 import { StudentFormModal } from './students/StudentFormModal';
 import { StudentProfileModal } from './students/StudentProfileModal';
 import { StudentIdCard } from './students/StudentIdCard';
+import { TeacherFormModal } from './teachers/TeacherFormModal';
+import { TeacherProfileModal } from './teachers/TeacherProfileModal';
+import { EmployeeIdCard } from './teachers/EmployeeIdCard';
+import { TeachersWorkspace } from './teachers/StaffOpsTabs';
 import './style.css';
-const icons = {dashboard:LayoutDashboard,students:UsersRound,registration:Plus,studentProfile:UsersRound,studentEdit:Pencil,teachers:UserCheck,classes:School,attendance:CalendarCheck,grades:GraduationCap,fees:Wallet,lessons:CalendarDays,announcements:Megaphone,accounts:KeyRound,apiLogs:ScrollText};
-type Page = 'dashboard'|'accounts'|'apiLogs'|'registration'|'studentProfile'|'studentEdit'|Entity;
+import './sidebar.css';
+const icons = {dashboard:LayoutDashboard,students:UsersRound,registration:Plus,studentProfile:UsersRound,studentEdit:Pencil,teachers:UserCheck,teacherRegistration:Plus,teacherProfile:UserCheck,teacherEdit:Pencil,classes:School,attendance:CalendarCheck,grades:GraduationCap,fees:Wallet,lessons:CalendarDays,announcements:Megaphone,accounts:KeyRound,apiLogs:ScrollText};
+type Page = 'dashboard'|'accounts'|'apiLogs'|'registration'|'studentProfile'|'studentEdit'|'teacherRegistration'|'teacherProfile'|'teacherEdit'|Entity;
 type Account = User & {studentIds:string[]};
-const adminPages:Page[]=['dashboard','students','registration','studentProfile','studentEdit','teachers','classes','attendance','grades','lessons','fees','announcements','accounts','apiLogs'];
+const adminPages:Page[]=['dashboard','students','registration','studentProfile','studentEdit','teachers','teacherRegistration','teacherProfile','teacherEdit','classes','attendance','grades','lessons','fees','announcements','accounts','apiLogs'];
 const portalPages:Page[]=['dashboard','attendance','grades','lessons','fees','announcements'];
 const teacherPages:Page[]=['dashboard','classes','attendance','grades','lessons','announcements'];
 const pagePaths:Record<Page,string> = {
- dashboard:'/dashboard',students:'/students',registration:'/students/register',studentProfile:'/students',studentEdit:'/students',teachers:'/teachers',classes:'/classes',
- attendance:'/attendance',grades:'/grades',lessons:'/timetable',fees:'/fees',
+ dashboard:'/dashboard',students:'/students',registration:'/students/register',studentProfile:'/students',studentEdit:'/students',
+ teachers:'/teachers',teacherRegistration:'/teachers/register',teacherProfile:'/teachers',teacherEdit:'/teachers',
+ classes:'/classes',attendance:'/attendance',grades:'/grades',lessons:'/timetable',fees:'/fees',
  announcements:'/announcements',accounts:'/accounts',apiLogs:'/api-logs'
 };
 function pageFromPath():Page {
  const path=window.location.pathname.replace(/\/+$/,'') || '/';
  if(/^\/students\/[^/]+\/edit$/.test(path)) return 'studentEdit';
  if(/^\/students\/[^/]+$/.test(path)&&path!=='/students/register') return 'studentProfile';
+ if(/^\/teachers\/[^/]+\/edit$/.test(path)) return 'teacherEdit';
+ if(/^\/teachers\/[^/]+$/.test(path)&&path!=='/teachers/register') return 'teacherProfile';
  return (Object.keys(pagePaths) as Page[]).find(p=>pagePaths[p]===path) || 'dashboard';
 }
 function studentIdFromPath() {
  const match=window.location.pathname.match(/^\/students\/([^/]+)(?:\/edit)?\/?$/);
  return match&&match[1]!=='register'?decodeURIComponent(match[1]):'';
 }
+function teacherIdFromPath() {
+ const match=window.location.pathname.match(/^\/teachers\/([^/]+)(?:\/edit)?\/?$/);
+ return match&&match[1]!=='register'?decodeURIComponent(match[1]):'';
+}
 function allowedPage(page:Page, user:User):Page {
  if(user.role==='teacher') return teacherPages.includes(page)?page:'dashboard';
  return (user.role==='admin'?adminPages:portalPages).includes(page)?page:'dashboard';
 }
-function pageLabel(page:Page) { return page==='dashboard'?'Dashboard':page==='accounts'?'Portal accounts':page==='apiLogs'?'API logs':page==='registration'?'Student registration':page==='studentProfile'?'Student profile':page==='studentEdit'?'Edit student':labels[page]; }
+function pageLabel(page:Page) { return page==='dashboard'?'Dashboard':page==='accounts'?'Portal accounts':page==='apiLogs'?'API logs':page==='registration'?'Student registration':page==='studentProfile'?'Student profile':page==='studentEdit'?'Edit student':page==='teacherRegistration'?'Teacher registration':page==='teacherProfile'?'Teacher profile':page==='teacherEdit'?'Edit teacher':labels[page]; }
 function readDemo(): Database {
  try {
   const saved=localStorage.getItem('campusly-data-v1');
@@ -95,9 +107,28 @@ function App() {
  const [user,setUser]=useState<User|null>(null), [demo,setDemo]=useState(false), [ready,setReady]=useState(false), [dataReady,setDataReady]=useState(false);
  const [db,setDb]=useState<Database>(()=>({students:[],teachers:[],classes:[],attendance:[],grades:[],fees:[],feeStructures:[],feeCategories:[],classSubjects:[],lessons:[],announcements:[]})), [page,setPage]=useState<Page>(pageFromPath);
  const [menu,setMenu]=useState(false), [search,setSearch]=useState(''), [error,setError]=useState('');
+ const [sidebarCollapsed,setSidebarCollapsed]=useState(false);
+ const [mobileNav,setMobileNav]=useState(()=>window.matchMedia('(max-width: 800px)').matches);
+ const [studentsExpanded,setStudentsExpanded]=useState(()=>['students','registration','studentProfile','studentEdit'].includes(pageFromPath()));
+ const [teachersExpanded,setTeachersExpanded]=useState(()=>['teachers','teacherRegistration','teacherProfile','teacherEdit'].includes(pageFromPath()));
+ useEffect(()=>{
+  const media=window.matchMedia('(max-width: 800px)');
+  const change=()=>{setMobileNav(media.matches);setMenu(false);};
+  media.addEventListener('change',change);return()=>media.removeEventListener('change',change);
+ },[]);
+ useEffect(()=>{
+  if(!menu) return;
+  const key=(e:KeyboardEvent)=>{if(e.key==='Escape') setMenu(false);};
+  window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
+ },[menu]);
+ function toggleSidebar() {
+  if(mobileNav) setMenu(v=>!v);
+  else setSidebarCollapsed(v=>!v);
+ }
  const [editing,setEditing]=useState<{entity:Entity;row?:Row;defaults?:Record<string,string>}|null>(null), [deleting,setDeleting]=useState<{entity:Entity;row:Row}|null>(null);
  const [accounts,setAccounts]=useState<Account[]>([]), [accountOpen,setAccountOpen]=useState(false);
  const [selectedStudentId,setSelectedStudentId]=useState(studentIdFromPath), [studentIdCard,setStudentIdCard]=useState<Row|null>(null);
+ const [selectedTeacherId,setSelectedTeacherId]=useState(teacherIdFromPath), [employeeIdCard,setEmployeeIdCard]=useState<Row|null>(null);
  useEffect(()=>{
   const role=sessionStorage.getItem('campusly-demo-role');
   if(role && Object.prototype.hasOwnProperty.call(demoUsers,role)) {
@@ -108,7 +139,7 @@ function App() {
   api<User>('/me').then(setUser).catch(()=>{}).finally(()=>setReady(true));
  },[]);
  useEffect(()=>{
-  const onPop=()=>{setPage(pageFromPath());setSelectedStudentId(studentIdFromPath());setSearch('');setMenu(false);setError('');setEditing(null);setDeleting(null);setAccountOpen(false);};
+  const onPop=()=>{setPage(pageFromPath());setSelectedStudentId(studentIdFromPath());setSelectedTeacherId(teacherIdFromPath());setSearch('');setMenu(false);setError('');setEditing(null);setDeleting(null);setAccountOpen(false);};
   window.addEventListener('popstate',onPop);
   return ()=>window.removeEventListener('popstate',onPop);
  },[]);
@@ -140,6 +171,7 @@ function App() {
  function go(p:Page) {
   if(p!==page) window.history.pushState(null,'',pagePaths[p]);
   setPage(p);setSearch('');setMenu(false);setError('');window.scrollTo(0,0);
+  if(p==='students'||p==='registration') setStudentsExpanded(true);
  }
  function goStudent(id:string,mode:'studentProfile'|'studentEdit') {
   window.history.pushState(null,'','/students/'+encodeURIComponent(id)+(mode==='studentEdit'?'/edit':''));
@@ -256,23 +288,34 @@ function App() {
  if(!ready) return <div className="loading"><BrandMark/> Loading Campusly…</div>;
  if(!user) return <Login onLogin={u=>{sessionStorage.removeItem('campusly-demo-role');setUser(u);setDemo(false);}}/>;
  const pages=user.role==='admin'?adminPages:user.role==='teacher'?teacherPages:portalPages;
- const rows=page!=='dashboard'&&page!=='accounts'&&page!=='apiLogs'&&page!=='registration'&&page!=='studentProfile'&&page!=='studentEdit'?db[page].filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase()))):[];
- return <div className="app-shell">
+ function goTeacher(id:string,target:'teacherProfile'|'teacherEdit') {
+  const path='/teachers/'+encodeURIComponent(id)+(target==='teacherEdit'?'/edit':'');
+  if(window.location.pathname!==path) window.history.pushState(null,'',path);
+  setSelectedTeacherId(id);setPage(target);setSearch('');setMenu(false);setError('');window.scrollTo(0,0);
+ }
+ const rows=page!=='dashboard'&&page!=='accounts'&&page!=='apiLogs'&&page!=='registration'&&page!=='studentProfile'&&page!=='studentEdit'&&page!=='teacherRegistration'&&page!=='teacherProfile'&&page!=='teacherEdit'?db[page].filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase()))):[];
+ return <div className={'app-shell '+(sidebarCollapsed&&!mobileNav?'sidebar-collapsed':'')}>
   {menu&&<div className="scrim" onClick={()=>setMenu(false)}/>}
   <aside className={'sidebar '+(menu?'open':'')}>
-   <div className="brand side-brand"><BrandMark/><span>Campusly</span><button className="mobile-close icon-button" onClick={()=>setMenu(false)}><X size={20}/></button></div>
+   <div className="brand side-brand"><BrandMark/><span>Campusly</span><button className="mobile-close icon-button" aria-label="Close navigation" onClick={()=>setMenu(false)}><X size={20}/></button></div>
    <div className="school-switch"><span className="school-icon"><School size={20}/></span><div><b>Oakridge Academy</b><small>School workspace</small></div></div>
    <div className="nav-caption">WORKSPACE</div>
-   <nav>{pages.filter(p=>p!=='registration'&&p!=='studentProfile'&&p!=='studentEdit').map(p=>{const Icon=icons[p];return <React.Fragment key={p}><button className={'nav-item '+(page===p||(p==='students'&&['registration','studentProfile','studentEdit'].includes(page))?'active':'')} onClick={()=>go(p)}><Icon size={19}/><span>{pageLabel(p)}</span>{page===p&&<ChevronRight size={15} className="nav-arrow"/>}</button>
-    {p==='students'&&user.role==='admin'&&(['students','registration','studentProfile','studentEdit'] as Page[]).includes(page)&&<div className="student-subnav">
+   <nav>{pages.filter(p=>p!=='registration'&&p!=='studentProfile'&&p!=='studentEdit'&&p!=='teacherRegistration'&&p!=='teacherProfile'&&p!=='teacherEdit').map(p=>{const Icon=icons[p];return <React.Fragment key={p}><div className="nav-group"><button className={'nav-item '+(page===p||(p==='students'&&['registration','studentProfile','studentEdit'].includes(page))||(p==='teachers'&&['teacherRegistration','teacherProfile','teacherEdit'].includes(page))?'active':'')} onClick={()=>go(p)}><Icon size={19}/><span>{pageLabel(p)}</span></button>
+    {p==='students'&&user.role==='admin'&&<button className="nav-expand" aria-label={studentsExpanded?'Collapse Students submenu':'Expand Students submenu'} aria-expanded={studentsExpanded} onClick={()=>setStudentsExpanded(v=>!v)}>{studentsExpanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button>}
+    {p==='teachers'&&user.role==='admin'&&<button className="nav-expand" aria-label={teachersExpanded?'Collapse Teachers submenu':'Expand Teachers submenu'} aria-expanded={teachersExpanded} onClick={()=>setTeachersExpanded(v=>!v)}>{teachersExpanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button>}</div>
+    {p==='students'&&user.role==='admin'&&studentsExpanded&&<div className="student-subnav">
      <button className={page==='students'?'selected':''} onClick={()=>go('students')}>Student list</button>
      <button className={page==='registration'?'selected':''} onClick={()=>go('registration')}>Registration</button>
+    </div>}
+    {p==='teachers'&&user.role==='admin'&&teachersExpanded&&<div className="student-subnav">
+     <button className={page==='teachers'?'selected':''} onClick={()=>go('teachers')}>Teacher list</button>
+     <button className={page==='teacherRegistration'?'selected':''} onClick={()=>go('teacherRegistration')}>Registration</button>
     </div>}</React.Fragment>;})}</nav>
    <div className="sidebar-bottom"><div className="profile"><span className="avatar a0">{initials(user.name)}</span><div><b>{user.name}</b><small>{user.role==='admin'?'School Admin':user.role==='teacher'?'Teacher':user.role==='student'?'Student':'Parent'}</small></div></div>
     <button className="logout" onClick={logout}><LogOut size={17}/> {demo?'Exit demo':'Sign out'}</button></div>
   </aside>
   <div className="workspace">
-   <header className="topbar"><div className="crumb"><button className="icon-button menu-button" onClick={()=>setMenu(true)} aria-label="Open navigation"><Menu size={21}/></button><span>Workspace</span><ChevronRight size={15}/><b>{pageLabel(page)}</b></div>
+   <header className="topbar"><div className="crumb"><button className="icon-button menu-button" onClick={toggleSidebar} aria-label={(mobileNav?menu:!sidebarCollapsed)?'Close navigation':'Open navigation'} aria-expanded={mobileNav?menu:!sidebarCollapsed}><Menu size={21}/></button><span>Workspace</span><ChevronRight size={15}/><b>{pageLabel(page)}</b></div>
     <div className="top-meta">{demo&&<span className="demo-pill"><i/> Demo mode</span>}<span className="today"><CalendarDays size={16}/>{new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span className="avatar a0">{initials(user.name)}</span></div>
    </header>
    <main className="content">
@@ -296,10 +339,22 @@ function App() {
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Students</h1><p>Manage school student records.</p></div>
       {user.role==='admin'&&<button className="primary" onClick={()=>demo?setEditing({entity:'students'}):go('registration')}><Plus size={18}/> Add student</button>}</div>
      {dataReady?<StudentList db={db} admin={user.role==='admin'} edit={row=>demo?setEditing({entity:'students',row}):goStudent(row.id,'studentEdit')} remove={row=>setDeleting({entity:'students',row})} viewProfile={demo?undefined:row=>goStudent(row.id,'studentProfile')} openIdCard={demo?undefined:row=>setStudentIdCard(row)}/>:<div className="panel muted">Loading students…</div>}
+    </>:page==='teacherProfile'?<>
+     <div className="page-heading"><h1>Teacher profile</h1><button className="secondary" onClick={()=>go('teachers')}>Back to teachers</button></div>
+     {dataReady&&selectedTeacherId?<TeacherProfileModal page key={selectedTeacherId} teacherId={selectedTeacherId} db={db}
+      close={()=>go('teachers')} onEdit={row=>goTeacher(row.id,'teacherEdit')}
+      onChanged={async()=>{if(!demo) setDb(await api<Database>('/data'));}}/>:<div className="panel muted">Loading profile…</div>}
+    </>:page==='teacherEdit'?<>
+     <div className="page-heading"><h1>Edit teacher</h1><button className="secondary" onClick={()=>goTeacher(selectedTeacherId,'teacherProfile')}>Back to profile</button></div>
+     {dataReady?(db.teachers.find(t=>t.id===selectedTeacherId)?<TeacherFormModal page key={selectedTeacherId} row={db.teachers.find(t=>t.id===selectedTeacherId)}
+      close={()=>go('teachers')} onSaved={async()=>{if(!demo) setDb(await api<Database>('/data'));}}/>:<div className="panel muted">Teacher not found.</div>):<div className="panel muted">Loading teacher…</div>}
+    </>:page==='teacherRegistration'?<>
+     <div className="page-heading"><h1>Teacher registration</h1></div>
+     {dataReady?<TeacherFormModal page close={()=>go('teachers')} onSaved={async()=>{if(!demo) setDb(await api<Database>('/data'));}}/>:<div className="panel muted">Loading registration…</div>}
     </>:page==='teachers'?<>
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Teachers</h1><p>Manage school teacher records.</p></div>
-      {user.role==='admin'&&<button className="primary" onClick={()=>setEditing({entity:'teachers'})}><Plus size={18}/> Add teacher</button>}</div>
-     {dataReady?<TeacherList db={db} admin={user.role==='admin'} edit={row=>setEditing({entity:'teachers',row})} remove={row=>setDeleting({entity:'teachers',row})}/>:<div className="panel muted">Loading teachers…</div>}
+      {user.role==='admin'&&<button className="primary" onClick={()=>demo?setEditing({entity:'teachers'}):go('teacherRegistration')}><Plus size={18}/> Add teacher</button>}</div>
+     {dataReady?<TeachersWorkspace db={db} admin={user.role==='admin'} edit={row=>demo?setEditing({entity:'teachers',row}):goTeacher(row.id,'teacherEdit')} remove={row=>setDeleting({entity:'teachers',row})} viewProfile={demo?undefined:row=>goTeacher(row.id,'teacherProfile')} openIdCard={demo?undefined:row=>setEmployeeIdCard(row)}/>:<div className="panel muted">Loading teachers…</div>}
     </>:page==='classes'?<>
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Classes</h1><p>Manage school class records.</p></div>
       {user.role==='admin'&&<button className="primary" onClick={()=>setEditing({entity:'classes'})}><Plus size={18}/> Add class</button>}</div>
@@ -336,6 +391,7 @@ function App() {
   {deleting&&<Modal title="Delete record?" close={()=>setDeleting(null)}><p className="muted">This will permanently delete the record and any dependent records.</p><div className="modal-actions"><button className="secondary" onClick={()=>setDeleting(null)}>Cancel</button><button className="delete-button" onClick={deleteRecord}>Delete record</button></div></Modal>}
   {accountOpen&&<AccountModal db={db} close={()=>setAccountOpen(false)} save={saveAccount} demo={demo}/>}
   {studentIdCard&&<StudentIdCard student={studentIdCard} db={db} close={()=>setStudentIdCard(null)}/>}
+  {employeeIdCard&&<EmployeeIdCard teacher={employeeIdCard} close={()=>setEmployeeIdCard(null)}/>}
  </div>;
 }
 function singular(e:Entity) { return ({students:'student',teachers:'teacher',classes:'class',attendance:'attendance record',grades:'grade',fees:'fee',lessons:'lesson',announcements:'announcement'})[e]; }

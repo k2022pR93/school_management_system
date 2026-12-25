@@ -4,12 +4,13 @@ import { resolve } from 'node:path';
 import { pool, hashPassword, checkPassword, tokenHash } from './db';
 import { apiActivityLogger, readSmsLogContent, readSmsLogFileNames } from './api-logger';
 import { cleanupStudentUploads, createStudentExtraRouter, generateAdmissionNo, recordStudentHistory } from './students-extra';
+import { cleanupStaffUploads, createTeacherExtraRouter, generateEmployeeId } from './teachers-extra';
 import { defaultFeeCategories, entities, fields, type Entity, type Role, type User } from '../shared/model';
 const app = express();
 app.use(apiActivityLogger);
 const jsonParser = express.json({limit:'100kb'});
 app.use((req,res,next)=>{
- if(req.method==='POST' && /^\/api\/students\/[^/]+\/documents\/?$/.test(req.path)) {next();return;}
+ if(req.method==='POST' && /^\/api\/(students|teachers)\/[^/]+\/documents\/?$/.test(req.path)) {next();return;}
  jsonParser(req,res,next);
 });
 type AuthRequest = Request & { user?: User & { studentIds: string[] } };
@@ -50,6 +51,9 @@ app.get('/api/data',auth,wrap(async(req,res)=>{
   const photos=await pool.query('SELECT DISTINCT ON ("studentId") "studentId", id FROM student_documents WHERE "docType"=\'photo\' ORDER BY "studentId", "uploadedAt" DESC');
   const photoMap=new Map(photos.rows.map(r=>[String(r.studentId),String(r.id)]));
   data.students=(data.students as Record<string,string>[]).map(s=>({...s,photoDocId:photoMap.get(s.id)||''}));
+  const tPhotos=await pool.query('SELECT DISTINCT ON ("teacherId") "teacherId", id FROM staff_documents WHERE "docType"=\'photo\' ORDER BY "teacherId", "uploadedAt" DESC');
+  const tPhotoMap=new Map(tPhotos.rows.map(r=>[String(r.teacherId),String(r.id)]));
+  data.teachers=(data.teachers as Record<string,string>[]).map(t=>({...t,photoDocId:tPhotoMap.get(t.id)||''}));
  }
  data.feeStructures=(await pool.query('SELECT * FROM fee_structures ORDER BY description,id')).rows;
  data.feeCategories=(await pool.query('SELECT * FROM fee_categories ORDER BY name')).rows;
@@ -259,6 +263,11 @@ app.post('/api/records/:entity',auth,recordAccess,wrap(async(req,res)=>{
   result.rows[0].admissionNo=result.rows[0].admissionNo||admissionNo;
   await recordStudentHistory(pool,id,'Created',`Student added (${admissionNo}).`,req.user?.email||req.user?.name||'admin','','Approved').catch(()=>{});
  }
+ if(entity==='teachers') {
+  const employeeId=await generateEmployeeId(pool);
+  await pool.query('UPDATE teachers SET "employeeId"=$1 WHERE id=$2 AND "employeeId"=\'\'',[employeeId,id]);
+  result.rows[0].employeeId=result.rows[0].employeeId||employeeId;
+ }
  res.status(201).json(result.rows[0]);
 }));
 app.put('/api/records/:entity/:id',auth,recordAccess,wrap(async(req,res)=>{
@@ -275,6 +284,7 @@ app.delete('/api/records/:entity/:id',auth,recordAccess,wrap(async(req,res)=>{
  const result=await pool.query(`DELETE FROM "${entity}" WHERE id=$1`,[req.params.id]);
  if(!result.rowCount) return res.status(404).json({error:'Record not found.'});
  if(entity==='students') await cleanupStudentUploads(req.params.id);
+ if(entity==='teachers') await cleanupStaffUploads(req.params.id);
  res.json({ok:true});
 }));
 app.get('/api/accounts',auth,admin,wrap(async(_req,res)=>{
@@ -306,6 +316,7 @@ app.get('/api/logs',auth,admin,wrap(async(req,res)=>{
  res.json(result);
 }));
 app.use('/api/students', createStudentExtraRouter(auth, admin));
+app.use('/api/teachers', createTeacherExtraRouter(auth, admin));
 app.use('/api',(_req,res)=>res.status(404).json({error:'Endpoint not found.'}));
 app.use(express.static(resolve('dist')));
 app.get('*',(_req,res)=>res.sendFile(resolve('dist/index.html')));
