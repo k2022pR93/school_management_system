@@ -21,6 +21,11 @@ export function Dashboard({db,user,go}: {db:Database;user:User;go:(e:Entity)=>vo
   {label:'Total teachers',value:db.teachers.length,detail:'Teaching staff',icon:UserCheck,tone:'blue',to:'teachers' as Entity},
   {label:'Active classes',value:db.classes.length,detail:'Class groups',icon:School,tone:'amber',to:'classes' as Entity},
   {label:'Attendance today',value:rate+'%',detail:present+' students present',icon:CalendarCheck,tone:'violet',to:'attendance' as Entity}
+ ]:user.role==='teacher'?[
+  {label:'Assigned classes',value:db.classes.length,detail:'Your class groups',icon:School,tone:'mint',to:'classes' as Entity},
+  {label:'Attendance today',value:rate+'%',detail:present+' present',icon:CalendarCheck,tone:'blue',to:'attendance' as Entity},
+  {label:'Grade records',value:db.grades.length,detail:'Class results',icon:GraduationCap,tone:'amber',to:'grades' as Entity},
+  {label:'Scheduled lessons',value:db.lessons.filter(l=>l.date===today).length,detail:'Lessons today',icon:BookOpen,tone:'violet',to:'lessons' as Entity}
  ]:[
   {label:'Attendance today',value:rate+'%',detail:present+' present',icon:CalendarCheck,tone:'mint',to:'attendance' as Entity},
   {label:'Subjects graded',value:new Set(db.grades.map(g=>g.subject)).size,detail:'Recorded subjects',icon:GraduationCap,tone:'blue',to:'grades' as Entity},

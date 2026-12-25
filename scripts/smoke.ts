@@ -25,13 +25,25 @@ try {
  if(!listening) throw new Error('Server did not start. '+logs);
  const password=process.env.SEED_PASSWORD||'CampuslyDemo2026!';
  const sessions:Record<string,string>={};
- for(const role of ['admin','student','parent']) {
+ for(const role of ['admin','teacher','student','parent']) {
   const login=await request('/login','POST',{email:role+'@campusly.edu',password,role});
   assert.equal(login.data.role,role); assert.ok(login.cookie); sessions[role]=login.cookie;
  }
  const admin=await request('/data','GET',undefined,sessions.admin);
  const student=await request('/data','GET',undefined,sessions.student);
  const parent=await request('/data','GET',undefined,sessions.parent);
+ const teacher=await request('/data','GET',undefined,sessions.teacher);
+ assert.ok(teacher.data.classes.length);
+ assert.ok(teacher.data.grades.every((g:{classId:string})=>teacher.data.classes.some((c:{id:string})=>c.id===g.classId)));
+ assert.ok(teacher.data.announcements.some((a:{audience:string})=>a.audience==='Everyone'));
+ const assignedStudent=teacher.data.students.find((s:{classId:string})=>teacher.data.classes.some((c:{id:string})=>c.id===s.classId));
+ assert.ok(assignedStudent);
+ await request('/attendance/batch','POST',{date:'2099-01-02',marks:[{studentId:assignedStudent.id,status:'Present'}]},sessions.teacher);
+ const teacherGrade=teacher.data.grades[0];
+ if(teacherGrade) {
+  const {studentId,classId,academicYear,assessmentType,assessmentName,subject,score,total,date}=teacherGrade;
+  await request('/records/grades','POST',{studentId,classId,academicYear,assessmentType,assessmentName,subject,score,total,date},sessions.teacher);
+ }
  assert.ok(admin.data.students.length>student.data.students.length);
  assert.equal(student.data.students.length,1);
  assert.equal(parent.data.students[0].id,student.data.students[0].id);
@@ -41,5 +53,5 @@ try {
  const updated=await request('/data','GET',undefined,sessions.admin);
  assert.ok(updated.data.attendance.some((a:{studentId:string;date:string})=>a.studentId===created.data.id&&a.date==='2099-01-01'));
  for(const cookie of Object.values(sessions)) await request('/logout','POST',undefined,cookie);
- console.log('Portal sign-in, scoped records, student creation and attendance register passed.');
+ console.log('Portal sign-in, teacher grades, scoped records, student creation and attendance register passed.');
 } finally {child.kill();}

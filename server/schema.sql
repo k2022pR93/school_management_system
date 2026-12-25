@@ -9,3 +9,18 @@ CREATE TABLE IF NOT EXISTS announcements (id text PRIMARY KEY, title text NOT NU
 CREATE TABLE IF NOT EXISTS users (id text PRIMARY KEY, name text NOT NULL, email text NOT NULL UNIQUE, role text NOT NULL CHECK (role IN ('admin','student','parent')), password text NOT NULL);
 CREATE TABLE IF NOT EXISTS user_students (user_id text REFERENCES users(id) ON DELETE CASCADE, student_id text REFERENCES students(id) ON DELETE CASCADE, PRIMARY KEY(user_id, student_id));
 CREATE TABLE IF NOT EXISTS sessions (token text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires timestamptz NOT NULL);
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('admin','teacher','student','parent'));
+CREATE TABLE IF NOT EXISTS user_teachers (user_id text PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, teacher_id text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE);
+ALTER TABLE grades ADD COLUMN IF NOT EXISTS "classId" text REFERENCES classes(id);
+ALTER TABLE grades ADD COLUMN IF NOT EXISTS "academicYear" text;
+ALTER TABLE grades ADD COLUMN IF NOT EXISTS "assessmentType" text;
+ALTER TABLE grades ADD COLUMN IF NOT EXISTS "assessmentName" text;
+UPDATE grades g SET "classId"=s."classId" FROM students s WHERE g."studentId"=s.id AND g."classId" IS NULL;
+UPDATE grades SET "academicYear"=(substring(date,1,4)::int - CASE WHEN substring(date,6,2)::int < 7 THEN 1 ELSE 0 END)::text || '-' || (substring(date,1,4)::int + CASE WHEN substring(date,6,2)::int < 7 THEN 0 ELSE 1 END)::text WHERE "academicYear" IS NULL;
+UPDATE grades SET "assessmentType"='Unspecified' WHERE "assessmentType" IS NULL;
+UPDATE grades SET "assessmentName"='Unspecified' WHERE "assessmentName" IS NULL;
+ALTER TABLE grades ALTER COLUMN "classId" SET NOT NULL;
+ALTER TABLE grades ALTER COLUMN "academicYear" SET NOT NULL;
+ALTER TABLE grades ALTER COLUMN "assessmentType" SET NOT NULL;
+ALTER TABLE grades ALTER COLUMN "assessmentName" SET NOT NULL;

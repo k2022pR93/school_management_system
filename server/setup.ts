@@ -15,6 +15,7 @@ try {
  for (const user of Object.values(demoUsers)) {
   await client.query('INSERT INTO users (id,name,email,role,password) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING',[user.id,user.name,user.email,user.role,hashPassword(process.env.SEED_PASSWORD || 'CampuslyDemo2026!')]);
   if(user.studentId) await client.query('INSERT INTO user_students VALUES ($1,$2) ON CONFLICT DO NOTHING',[user.id,user.studentId]);
+  if(user.teacherId) await client.query('INSERT INTO user_teachers VALUES ($1,$2) ON CONFLICT DO NOTHING',[user.id,user.teacherId]);
  }
  await client.query('COMMIT');
  console.log('Database initialized with sample school records and demo accounts.');

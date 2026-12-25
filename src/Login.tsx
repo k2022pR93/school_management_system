@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, GraduationCap, LockKeyhole, Mail, ShieldCheck, UsersRound, BookOpen, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { ArrowRight, GraduationCap, LockKeyhole, Mail, ShieldCheck, UsersRound, BookOpen, Eye, EyeOff, Sparkles, Presentation } from 'lucide-react';
 import { BrandMark, SchoolArt } from './SchoolArt';
 import type { Role, User } from '../shared/model';
 import { demoUsers } from '../shared/seed';
 import { api } from './api';
 const portals = [
  {role:'admin' as Role, label:'School Admin', icon:ShieldCheck},
+ {role:'teacher' as Role, label:'Teacher', icon:Presentation},
  {role:'student' as Role, label:'Student', icon:GraduationCap},
  {role:'parent' as Role, label:'Parent', icon:UsersRound}
 ];

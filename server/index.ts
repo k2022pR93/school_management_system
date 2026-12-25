@@ -14,13 +14,14 @@ const auth = wrap(async(req,res,next)=>{
  const result = await pool.query('SELECT u.id,u.name,u.email,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=$1 AND s.expires>now()',[tokenHash(token)]);
  if(!result.rows[0]) return res.status(401).json({error:'Please sign in.'});
  const links = await pool.query('SELECT student_id FROM user_students WHERE user_id=$1',[result.rows[0].id]);
- req.user = {...result.rows[0], studentIds:links.rows.map(r=>r.student_id), studentId:links.rows[0]?.student_id};
+ const teacher = await pool.query('SELECT teacher_id FROM user_teachers WHERE user_id=$1',[result.rows[0].id]);
+ req.user = {...result.rows[0], studentIds:links.rows.map(r=>r.student_id), studentId:links.rows[0]?.student_id,teacherId:teacher.rows[0]?.teacher_id};
  next();
 });
 function admin(req: AuthRequest,res: Response,next: NextFunction) { if(req.user?.role !== 'admin') return res.status(403).json({error:'Admin access required.'}); next(); }
 app.post('/api/login',wrap(async(req,res)=>{
  const {email,password,role} = req.body || {};
- if(typeof email!=='string'||typeof password!=='string'||!['admin','student','parent'].includes(role)) return res.status(400).json({error:'Enter your email and password.'});
+ if(typeof email!=='string'||typeof password!=='string'||!['admin','teacher','student','parent'].includes(role)) return res.status(400).json({error:'Enter your email and password.'});
  const result = await pool.query('SELECT * FROM users WHERE lower(email)=lower($1) AND role=$2',[email.trim(),role]);
  const user = result.rows[0];
  if(!user || !checkPassword(password,user.password)) return res.status(401).json({error:'Email or password is incorrect for this portal.'});
@@ -28,14 +29,28 @@ app.post('/api/login',wrap(async(req,res)=>{
  await pool.query("INSERT INTO sessions VALUES ($1,$2,now()+interval '12 hours')",[tokenHash(token),user.id]);
  res.cookie('campus_session',token,{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',maxAge:43200000,path:'/'});
  const links = await pool.query('SELECT student_id FROM user_students WHERE user_id=$1',[user.id]);
- return res.json({id:user.id,name:user.name,email:user.email,role:user.role,studentId:links.rows[0]?.student_id});
+ const teacher = await pool.query('SELECT teacher_id FROM user_teachers WHERE user_id=$1',[user.id]);
+ return res.json({id:user.id,name:user.name,email:user.email,role:user.role,studentId:links.rows[0]?.student_id,teacherId:teacher.rows[0]?.teacher_id});
 }));
 app.post('/api/logout',wrap(async(req,res)=>{ if(cookie(req)) await pool.query('DELETE FROM sessions WHERE token=$1',[tokenHash(cookie(req))]); res.clearCookie('campus_session',{path:'/'}); res.json({ok:true}); }));
 app.get('/api/me',auth,(req: AuthRequest,res)=>res.json(req.user));
 app.get('/api/data',auth,wrap(async(req,res)=>{
  const data: Record<string,unknown> = {};
  for(const entity of entities) data[entity] = (await pool.query(`SELECT * FROM "${entity}" ORDER BY id`)).rows;
- if(req.user!.role!=='admin') {
+ if(req.user!.role==='teacher') {
+  const teacherId=req.user!.teacherId;
+  const lessons=(data.lessons as {classId:string;teacherId:string}[]).filter(l=>l.teacherId===teacherId);
+  const classIds=lessons.map(l=>l.classId);
+  const grades=(data.grades as {classId:string;studentId:string}[]).filter(g=>classIds.includes(g.classId));
+  const students=(data.students as {id:string;classId:string}[]).filter(s=>classIds.includes(s.classId)||grades.some(g=>g.studentId===s.id));
+  data.students=students; data.grades=grades; data.lessons=lessons;
+  data.classes=(data.classes as {id:string}[]).filter(c=>classIds.includes(c.id));
+  data.teachers=(data.teachers as {id:string}[]).filter(t=>t.id===teacherId);
+  const studentIds=students.filter(s=>classIds.includes(s.classId)).map(s=>s.id);
+  data.attendance=(data.attendance as {studentId:string}[]).filter(a=>studentIds.includes(a.studentId));
+  data.fees=[];
+  data.announcements=(data.announcements as {audience:string}[]).filter(a=>a.audience==='Everyone'||a.audience==='Teachers');
+ } else if(req.user!.role!=='admin') {
   const ids = req.user!.studentIds;
   const students = (data.students as {id:string;classId:string}[]).filter(s=>ids.includes(s.id));
   const classIds = students.map(s=>s.classId);
@@ -50,11 +65,20 @@ app.get('/api/data',auth,wrap(async(req,res)=>{
  }
  res.json(data);
 }));
-app.post('/api/attendance/batch',auth,admin,wrap(async(req,res)=>{
+async function teacherStudentIds(teacherId:string) {
+ const result=await pool.query('SELECT DISTINCT s.id FROM students s JOIN lessons l ON l."classId"=s."classId" WHERE l."teacherId"=$1',[teacherId]);
+ return result.rows.map(r=>r.id) as string[];
+}
+app.post('/api/attendance/batch',auth,wrap(async(req,res)=>{
  const {date,marks}=req.body || {};
+ if(req.user?.role!=='admin' && (req.user?.role!=='teacher'||!req.user.teacherId)) return res.status(403).json({error:'Class access required.'});
  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Array.isArray(marks)||!marks.length||marks.length>2000||
   marks.some(m=>!m||typeof m.studentId!=='string'||!['Present','Absent','Late'].includes(m.status))||
   new Set(marks.map(m=>m.studentId)).size!==marks.length) return res.status(400).json({error:'Invalid attendance marks.'});
+ if(req.user?.role==='teacher') {
+  const ids=await teacherStudentIds(req.user.teacherId!);
+  if(marks.some(m=>!ids.includes(m.studentId))) return res.status(403).json({error:'Class access required.'});
+ }
  const client=await pool.connect();
  try {
   await client.query('BEGIN');
@@ -73,16 +97,47 @@ function validate(entity: Entity, body: Record<string,unknown>) {
   if(f.type==='date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return `Invalid ${f.label}.`;
  }
  if(entity==='grades' && (Number(body.total)<=0 || Number(body.score)>Number(body.total))) return 'Score must be within the total.';
+ if(entity==='grades') {
+  const year=String(body.academicYear);
+  if(!/^\d{4}-\d{4}$/.test(year)||Number(year.slice(5))!==Number(year.slice(0,4))+1) return 'Academic year must use the format 2026-2027.';
+ }
  return '';
 }
-app.post('/api/records/:entity',auth,admin,wrap(async(req,res)=>{
+const recordAccess=wrap(async(req,res,next)=>{
+ if(req.user?.role==='admin') {next();return;}
+ if(req.user?.role!=='teacher'||!req.user.teacherId) return res.status(403).json({error:'Access denied.'});
+ if(req.params.entity==='attendance') {
+  const ids=await teacherStudentIds(req.user.teacherId);
+  if(req.params.id) {
+   const existing=await pool.query('SELECT "studentId" FROM attendance WHERE id=$1',[req.params.id]);
+   if(!existing.rows[0]||!ids.includes(existing.rows[0].studentId)) return res.status(403).json({error:'Class access required.'});
+  }
+  if(req.method!=='DELETE'&&!ids.includes(req.body?.studentId)) return res.status(403).json({error:'Class access required.'});
+  next();return;
+ }
+ if(req.params.entity!=='grades') return res.status(403).json({error:'Access denied.'});
+ const assignments=await pool.query('SELECT DISTINCT "classId" FROM lessons WHERE "teacherId"=$1',[req.user.teacherId]);
+ const classes=assignments.rows.map(r=>r.classId);
+ if(req.params.id) {
+  const existing=await pool.query('SELECT "classId" FROM grades WHERE id=$1',[req.params.id]);
+  if(!existing.rows[0]||!classes.includes(existing.rows[0].classId)) return res.status(403).json({error:'Class access required.'});
+ }
+ if(req.method!=='DELETE' && !classes.includes(req.body?.classId)) return res.status(403).json({error:'Class access required.'});
+ if(req.method!=='DELETE') {
+  const student=await pool.query('SELECT id FROM students WHERE id=$1 AND "classId"=$2',[req.body?.studentId,req.body?.classId]);
+  const historical=req.params.id && await pool.query('SELECT id FROM grades WHERE id=$1 AND "studentId"=$2 AND "classId"=$3',[req.params.id,req.body?.studentId,req.body?.classId]);
+  if(!student.rowCount && !(historical && historical.rowCount)) return res.status(400).json({error:'Student does not belong to this class.'});
+ }
+ next();
+});
+app.post('/api/records/:entity',auth,recordAccess,wrap(async(req,res)=>{
  const entity=entityOf(req.params.entity); if(!entity) return res.status(404).json({error:'Unknown collection.'});
  const error=validate(entity,req.body); if(error) return res.status(400).json({error});
  const keys=fields[entity].map(f=>f.key), id=randomUUID();
  const result=await pool.query(`INSERT INTO "${entity}" (id,${keys.map(k=>'"'+k+'"').join(',')}) VALUES (${[id,...keys].map((_,i)=>'$'+(i+1)).join(',')}) RETURNING *`,[id,...keys.map(k=>req.body[k].trim())]);
  res.status(201).json(result.rows[0]);
 }));
-app.put('/api/records/:entity/:id',auth,admin,wrap(async(req,res)=>{
+app.put('/api/records/:entity/:id',auth,recordAccess,wrap(async(req,res)=>{
  const entity=entityOf(req.params.entity); if(!entity) return res.status(404).json({error:'Unknown collection.'});
  const error=validate(entity,req.body); if(error) return res.status(400).json({error});
  const keys=fields[entity].map(f=>f.key);
@@ -90,24 +145,25 @@ app.put('/api/records/:entity/:id',auth,admin,wrap(async(req,res)=>{
  if(!result.rowCount) return res.status(404).json({error:'Record not found.'});
  res.json(result.rows[0]);
 }));
-app.delete('/api/records/:entity/:id',auth,admin,wrap(async(req,res)=>{
+app.delete('/api/records/:entity/:id',auth,recordAccess,wrap(async(req,res)=>{
  const entity=entityOf(req.params.entity); if(!entity) return res.status(404).json({error:'Unknown collection.'});
  const result=await pool.query(`DELETE FROM "${entity}" WHERE id=$1`,[req.params.id]);
  if(!result.rowCount) return res.status(404).json({error:'Record not found.'});
  res.json({ok:true});
 }));
 app.get('/api/accounts',auth,admin,wrap(async(_req,res)=>{
- const result=await pool.query("SELECT u.id,u.name,u.email,u.role,coalesce(array_agg(l.student_id) FILTER (WHERE l.student_id IS NOT NULL),'{}') AS \"studentIds\" FROM users u LEFT JOIN user_students l ON l.user_id=u.id GROUP BY u.id ORDER BY u.name");
+ const result=await pool.query("SELECT u.id,u.name,u.email,u.role,coalesce(array_agg(l.student_id) FILTER (WHERE l.student_id IS NOT NULL),'{}') AS \"studentIds\",(SELECT teacher_id FROM user_teachers WHERE user_id=u.id) AS \"teacherId\" FROM users u LEFT JOIN user_students l ON l.user_id=u.id GROUP BY u.id ORDER BY u.name");
  res.json(result.rows);
 }));
 app.post('/api/accounts',auth,admin,wrap(async(req,res)=>{
- const {name,email,password,role,studentIds=[]}=req.body;
- if(typeof name!=='string'||!name.trim()||typeof email!=='string'||!email.includes('@')||typeof password!=='string'||password.length<8||!['admin','student','parent'].includes(role)||!Array.isArray(studentIds)||studentIds.some((id:unknown)=>typeof id!=='string')||(role==='student'&&studentIds.length!==1)||(role==='parent'&&!studentIds.length)) return res.status(400).json({error:'Provide valid account details and linked students.'});
+ const {name,email,password,role,studentIds=[],teacherId}=req.body;
+ if(typeof name!=='string'||!name.trim()||typeof email!=='string'||!email.includes('@')||typeof password!=='string'||password.length<8||!['admin','teacher','student','parent'].includes(role)||!Array.isArray(studentIds)||studentIds.some((id:unknown)=>typeof id!=='string')||(role==='student'&&studentIds.length!==1)||(role==='parent'&&!studentIds.length)||(role==='teacher'&&typeof teacherId!=='string')) return res.status(400).json({error:'Provide valid account details and linked records.'});
  const client=await pool.connect();
  try {
   await client.query('BEGIN'); const id=randomUUID();
   await client.query('INSERT INTO users VALUES ($1,$2,$3,$4,$5)',[id,name.trim(),email.trim().toLowerCase(),role,hashPassword(password)]);
-  if(role!=='admin') for(const sid of studentIds) await client.query('INSERT INTO user_students VALUES ($1,$2)',[id,sid]);
+  if(role==='student'||role==='parent') for(const sid of studentIds) await client.query('INSERT INTO user_students VALUES ($1,$2)',[id,sid]);
+  if(role==='teacher') await client.query('INSERT INTO user_teachers VALUES ($1,$2)',[id,teacherId]);
   await client.query('COMMIT'); res.status(201).json({id,name,email,role,studentIds});
  } catch(e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
 }));

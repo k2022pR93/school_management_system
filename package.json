@@ -1,11 +1,37 @@
 {
-  "name": "school-portal", "private": true, "type": "module",
+  "name": "school-portal",
+  "private": true,
+  "type": "module",
   "scripts": {
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
-    "dev:server": "tsx watch server/index.ts", "dev:client": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build", "start": "tsx server/index.ts",
-    "db:setup": "tsx server/setup.ts", "test:smoke": "tsx scripts/smoke.ts"
+    "dev:server": "tsx watch server/index.ts",
+    "dev:client": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx server/index.ts",
+    "db:setup": "tsx server/setup.ts",
+    "db:migrate": "tsx server/migrate.ts",
+    "db:seed:grades": "tsx server/seed-grades.ts",
+    "test:smoke": "tsx scripts/smoke.ts"
   },
-  "dependencies": { "express": "^4.21.2", "pg": "^8.13.1", "dotenv": "^16.4.7", "react": "^18.3.1", "react-dom": "^18.3.1", "lucide-react": "^0.468.0" },
-  "devDependencies": { "@types/express": "^4.17.21", "@types/pg": "^8.11.10", "@types/node": "^22.10.0", "@types/react": "^18.3.12", "@types/react-dom": "^18.3.1", "@vitejs/plugin-react": "^4.3.4", "concurrently": "^9.1.0", "tsx": "^4.19.2", "typescript": "^5.7.2", "vite": "^5.4.11" }
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jspdf": "^4.2.1",
+    "lucide-react": "^0.468.0",
+    "pg": "^8.13.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^5.4.11"
+  }
 }

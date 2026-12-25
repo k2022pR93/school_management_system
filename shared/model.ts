@@ -1,8 +1,8 @@
-export type Role = 'admin' | 'student' | 'parent';
+export type Role = 'admin' | 'teacher' | 'student' | 'parent';
 export type Entity = 'students' | 'teachers' | 'classes' | 'attendance' | 'grades' | 'fees' | 'lessons' | 'announcements';
 export type Row = { id: string; [key: string]: string };
 export type Database = Record<Entity, Row[]>;
-export type User = { id: string; name: string; email: string; role: Role; studentId?: string };
+export type User = { id: string; name: string; email: string; role: Role; studentId?: string; teacherId?: string };
 export const entities: Entity[] = ['students','teachers','classes','attendance','grades','fees','lessons','announcements'];
 export const labels: Record<Entity,string> = { students:'Students', teachers:'Teachers', classes:'Classes', attendance:'Attendance', grades:'Grades', fees:'Fees', lessons:'Timetable', announcements:'Announcements' };
 export type Field = { key: string; label: string; type?: 'date'|'number'|'time'|'select'|'textarea'; options?: string[]; ref?: Entity; optional?: boolean };
@@ -11,10 +11,20 @@ export const fields: Record<Entity, Field[]> = {
  teachers: [{key:'name',label:'Full name'},{key:'email',label:'Email'},{key:'subject',label:'Subject'}],
  classes: [{key:'name',label:'Class name'},{key:'section',label:'Section'},{key:'room',label:'Room'}],
  attendance: [{key:'studentId',label:'Student',ref:'students'},{key:'date',label:'Date',type:'date'},{key:'status',label:'Status',type:'select',options:['Present','Absent','Late']}],
- grades: [{key:'studentId',label:'Student',ref:'students'},{key:'subject',label:'Subject'},{key:'score',label:'Score',type:'number'},{key:'total',label:'Out of',type:'number'},{key:'date',label:'Date',type:'date'}],
+ grades: [{key:'studentId',label:'Student',ref:'students'},{key:'classId',label:'Class',ref:'classes'},{key:'academicYear',label:'Academic year'},{key:'assessmentType',label:'Assessment type',type:'select',options:['Unit test','Semester','Unspecified']},{key:'assessmentName',label:'Assessment name'},{key:'subject',label:'Subject'},{key:'score',label:'Marks obtained',type:'number'},{key:'total',label:'Maximum marks',type:'number'},{key:'date',label:'Date',type:'date'}],
  fees: [{key:'studentId',label:'Student',ref:'students'},{key:'description',label:'Description'},{key:'amount',label:'Amount',type:'number'},{key:'status',label:'Status',type:'select',options:['Paid','Pending']},{key:'date',label:'Due date',type:'date'}],
  lessons: [{key:'classId',label:'Class',ref:'classes'},{key:'subject',label:'Subject'},{key:'teacherId',label:'Teacher',ref:'teachers'},{key:'date',label:'Date',type:'date'},{key:'time',label:'Time',type:'time'}],
- announcements: [{key:'title',label:'Title'},{key:'body',label:'Message',type:'textarea'},{key:'date',label:'Date',type:'date'},{key:'audience',label:'Audience',type:'select',options:['Everyone','Students','Parents']}]
+ announcements: [{key:'title',label:'Title'},{key:'body',label:'Message',type:'textarea'},{key:'date',label:'Date',type:'date'},{key:'audience',label:'Audience',type:'select',options:['Everyone','Teachers','Students','Parents']}]
 };
 export function dateKey(d = new Date()) { return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); }
 export function dayOffset(n: number) { const d = new Date(); d.setDate(d.getDate()+n); return dateKey(d); }
+export function academicYear(date=dateKey()) {
+ const year=Number(date.slice(0,4))-(Number(date.slice(5,7))<7?1:0);
+ return year+'-'+(year+1);
+}
+export function gradeSummary(rows:Row[]) {
+ const obtained=rows.reduce((n,r)=>n+Number(r.score),0), maximum=rows.reduce((n,r)=>n+Number(r.total),0);
+ const percentage=maximum?Math.round(obtained/maximum*1000)/10:0;
+ const grade=percentage>=90?'A':percentage>=80?'B':percentage>=70?'C':percentage>=60?'D':'F';
+ return {obtained,maximum,percentage,grade};
+}
