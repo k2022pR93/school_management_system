@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Clock, Pencil, Plus, School, S
 import { academicYear, academicYearOptions, dateKey, type Database, type Row, type User } from '../shared/model';
 import { lessonDate, lessonsForDay, monday, shiftDate, weekdays, yearEnd, yearStart } from '../shared/timetable';
 import { className } from './Dashboard';
+import { ClassSubjectMaster } from './ClassSubjectMaster';
 import './timetable.css';
 
 function validYear(s:string|null):s is string {
@@ -25,14 +26,16 @@ function timeLabel(time:string) {
  const [h,m]=time.split(':').map(Number);
  return Number.isFinite(h)?(h%12||12)+':'+String(m||0).padStart(2,'0')+(h<12?' AM':' PM'):time;
 }
-type Props={db:Database;user:User;save:(v:Record<string,string>,id?:string)=>Promise<void>;remove:(r:Row)=>void};
-export function Timetable({db,user,save,remove}:Props) {
+type Props={db:Database;user:User;save:(v:Record<string,string>,id?:string)=>Promise<void>;remove:(r:Row)=>void;
+ saveSubject:(classId:string,name:string,id?:string)=>Promise<void>;removeSubject:(id:string)=>Promise<void>};
+export function Timetable({db,user,save,remove,saveSubject,removeSubject}:Props) {
  const [params]=useState(()=>new URLSearchParams(window.location.search));
  const [year,setYear]=useState(()=>validYear(params.get('year'))?params.get('year')!:academicYear());
  const [classId,setClassId]=useState(params.get('class')||'');
  const [week,setWeek]=useState(()=>validDate(params.get('week'))?weekInYear(params.get('week')!,year):weekForYear(year));
  const [day,setDay]=useState(()=>{const d=Number(params.get('day')||0);return d>=0&&d<=6&&Number.isInteger(d)?d:0;});
  const [managing,setManaging]=useState(false);
+ const [subjectMaster,setSubjectMaster]=useState(false);
  const [editing,setEditing]=useState<{day:number;row?:Row}|null>(null);
  const admin=user.role==='admin';
  const years=useMemo(()=>academicYearOptions(db.lessons.map(l=>academicYear(l.date))),[db.lessons]);
@@ -74,7 +77,8 @@ export function Timetable({db,user,save,remove}:Props) {
  }
  return <>
   <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Timetable</h1><p>Weekly subject schedules by class and academic year.</p></div>
-   {admin&&<button className={managing?'primary':'secondary'} onClick={()=>setManaging(!managing)}><Settings2 size={17}/>{managing?'Done managing':'Manage timetable'}</button>}</div>
+   {admin&&<div className="heading-actions"><button className="secondary" onClick={()=>setSubjectMaster(true)}>Subject Master</button>
+    <button className={managing?'primary':'secondary'} onClick={()=>setManaging(!managing)}><Settings2 size={17}/>{managing?'Done managing':'Manage timetable'}</button></div>}</div>
   <section className="panel timetable-filters"><div className="report-filter-grid">
    <label>Academic year<div className="filter-input"><CalendarDays size={16}/><select value={selectedYear} onChange={e=>changeYear(e.target.value)}>{years.map(y=><option key={y}>{y}</option>)}</select></div></label>
    <label>Class<div className="filter-input"><School size={16}/><select value={selectedClass} onChange={e=>setClassId(e.target.value)}><option value="" disabled>Select class</option>{db.classes.map(c=><option key={c.id} value={c.id}>{className(db,c.id)}</option>)}</select></div></label>
@@ -100,6 +104,7 @@ export function Timetable({db,user,save,remove}:Props) {
      {!weekRows[day-1].length&&<div className="empty">No periods scheduled for this day.</div>}</div>}
   </section>
   <p className="report-note">Periods repeat weekly within the selected academic year. Sunday is excluded.</p>
+  {subjectMaster&&<ClassSubjectMaster db={db} initialClass={selectedClass} close={()=>setSubjectMaster(false)} save={saveSubject} remove={removeSubject}/>}
   {editing&&<PeriodEditor db={db} year={selectedYear} classId={selectedClass} day={editing.day} week={shownWeek} row={editing.row}
    close={()=>setEditing(null)} save={async(v,id)=>{
     await save(v,id);
@@ -112,7 +117,10 @@ export function Timetable({db,user,save,remove}:Props) {
 function PeriodEditor({db,year,classId,day,week,row,close,save}:{db:Database;year:string;classId:string;day:number;week:string;row?:Row;close:()=>void;save:(v:Record<string,string>,id?:string)=>Promise<void>}) {
  const [selectedYear,setSelectedYear]=useState(year);
  const years=academicYearOptions([year,selectedYear,...db.lessons.map(l=>academicYear(l.date))]);
- const [v,setV]=useState({classId:row?.classId||classId,subject:row?.subject||'',teacherId:row?.teacherId||'',day:String(day),time:row?.time||'09:00'});
+ const [v,setV]=useState({classId:row?.classId||classId,
+  subject:db.classSubjects.find(s=>s.classId===row?.classId&&s.name.toLowerCase()===row?.subject?.trim().toLowerCase())?.name||'',
+  teacherId:row?.teacherId||'',day:String(day),time:row?.time||'09:00'});
+ const subjects=db.classSubjects.filter(s=>s.classId===v.classId).sort((a,b)=>a.name.localeCompare(b.name));
  const [error,setError]=useState(''),[busy,setBusy]=useState(false);
  async function submit(e:FormEvent) {
   e.preventDefault();setBusy(true);setError('');
@@ -127,9 +135,11 @@ function PeriodEditor({db,year,classId,day,week,row,close,save}:{db:Database;yea
   <div className="modal-heading"><h2>{row?'Edit period':'Add period'}</h2><button className="icon-button" aria-label="Close" onClick={close}><X size={20}/></button></div>
   <form className="record-form" onSubmit={submit}>
    <label>Academic year<select required value={selectedYear} onChange={e=>setSelectedYear(e.target.value)}>{years.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
-   <label>Class<select required value={v.classId} onChange={e=>setV({...v,classId:e.target.value})}>{db.classes.map(c=><option key={c.id} value={c.id}>{className(db,c.id)}</option>)}</select></label>
+   <label>Class<select required value={v.classId} onChange={e=>setV({...v,classId:e.target.value,subject:''})}>{db.classes.map(c=><option key={c.id} value={c.id}>{className(db,c.id)}</option>)}</select></label>
    <label>Weekday<select value={v.day} onChange={e=>setV({...v,day:e.target.value})}>{weekdays.map((d,i)=><option key={d} value={i+1}>{d}</option>)}</select></label>
-   <label>Subject<input required value={v.subject} onChange={e=>setV({...v,subject:e.target.value})}/></label>
+   <label>Subject<select required value={v.subject} onChange={e=>setV({...v,subject:e.target.value})}>
+    <option value="">{subjects.length?'Select subject':'Add subjects in Subject Master first'}</option>{subjects.map(s=><option key={s.id} value={s.name}>{s.name}</option>)}
+   </select></label>
    <label>Teacher<select required value={v.teacherId} onChange={e=>setV({...v,teacherId:e.target.value})}><option value="">Select teacher</option>{db.teachers.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
    <label>Start time<input type="time" required value={v.time} onChange={e=>setV({...v,time:e.target.value})}/></label>
    {error&&<div className="error">{error}</div>}<div className="modal-actions"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={busy}>Save period</button></div>

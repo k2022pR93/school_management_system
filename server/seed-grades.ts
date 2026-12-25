@@ -35,6 +35,9 @@ try {
   counts.students+=result.rowCount||0;
  }
  for(const c of classes) {
+  for(const subject of subjects) await client.query(
+   'INSERT INTO class_subjects (id,"classId",name) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',
+   ['grade-test-subject-'+c.id+'-'+subject.name.toLowerCase(),c.id,subject.name]);
   const result=await client.query('INSERT INTO lessons (id,"classId",subject,"teacherId",date,time) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO NOTHING',
    ['grade-test-v1-lesson-'+c.id,c.id,teacher.subject,teacher.id,dateKey(),'09:00']);
   counts.lessons+=result.rowCount||0;

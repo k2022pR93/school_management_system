@@ -60,3 +60,14 @@ UPDATE fee_structures SET "categoryId"=CASE
  ELSE 'other' END WHERE "categoryId" IS NULL;
 ALTER TABLE fee_structures ALTER COLUMN "categoryId" SET DEFAULT 'other';
 ALTER TABLE fee_structures ALTER COLUMN "categoryId" SET NOT NULL;
+CREATE TABLE IF NOT EXISTS class_subjects (
+ id text PRIMARY KEY, "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+ name text NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS class_subjects_class_name ON class_subjects ("classId",lower(name));
+INSERT INTO class_subjects (id,"classId",name)
+ SELECT 'subject-'||md5("classId"||'|'||lower(trim(subject))),"classId",min(trim(subject))
+ FROM (SELECT "classId",subject FROM lessons UNION ALL SELECT "classId",subject FROM grades) source
+ WHERE "classId" IS NOT NULL AND trim(subject)<>''
+ GROUP BY "classId",lower(trim(subject))
+ ON CONFLICT DO NOTHING;

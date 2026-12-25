@@ -15,6 +15,9 @@ try {
   for (const row of data[entity]) await client.query(
    `INSERT INTO "${entity}" (${keys.map(k=>'"'+k+'"').join(',')}) VALUES (${keys.map((_,i)=>'$'+(i+1)).join(',')}) ON CONFLICT (id) DO NOTHING`, keys.map(k=>row[k]));
  }
+ for (const subject of data.classSubjects) await client.query(
+  'INSERT INTO class_subjects (id,"classId",name) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',
+  [subject.id,subject.classId,subject.name]);
  for (const user of Object.values(demoUsers)) {
   await client.query('INSERT INTO users (id,name,email,role,password) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING',[user.id,user.name,user.email,user.role,hashPassword(process.env.SEED_PASSWORD || 'CampuslyDemo2026!')]);
   if(user.studentId) await client.query('INSERT INTO user_students VALUES ($1,$2) ON CONFLICT DO NOTHING',[user.id,user.studentId]);

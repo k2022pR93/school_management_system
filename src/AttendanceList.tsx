@@ -14,7 +14,7 @@ function readFilters():Filters {
   status:statuses.includes(params.get('status')||'')?params.get('status')!:'',
   page:Number.isSafeInteger(page)&&page>0?page:1,limit:[10,20,50].includes(limit)?limit:10};
 }
-export function AttendanceList({db,admin,edit,remove}:{db:Database;admin:boolean;edit:(r:Row)=>void;remove:(r:Row)=>void}) {
+export function AttendanceList({db,admin,edit,remove,showStudent}:{db:Database;admin:boolean;edit:(r:Row)=>void;remove:(r:Row)=>void;showStudent?:(id:string,month?:string)=>void}) {
  const [filters,setFilters]=useState<Filters>(readFilters);
  useEffect(()=>{
   const params=new URLSearchParams();
@@ -53,7 +53,7 @@ export function AttendanceList({db,admin,edit,remove}:{db:Database;admin:boolean
   </div>
   <div className="table-scroll"><table><thead><tr><th>Student</th><th>Date</th><th>Status</th>{admin&&<th>Actions</th>}</tr></thead>
    <tbody>{matched.slice(start,start+filters.limit).map(r=><tr key={r.id}>
-    <td>{names.get(r.studentId)||'—'}</td><td>{displayDate(r.date)}</td><td><span className={'badge '+r.status.toLowerCase()}>{r.status}</span></td>
+    <td>{showStudent?<button className="student-history-link" onClick={()=>showStudent(r.studentId,r.date.slice(0,7))}>{names.get(r.studentId)||'Student'}</button>:names.get(r.studentId)||'Student'}</td><td>{displayDate(r.date)}</td><td><span className={'badge '+r.status.toLowerCase()}>{r.status}</span></td>
     {admin&&<td><div className="actions"><button className="icon-button" aria-label={'Edit attendance for '+(names.get(r.studentId)||'student')} onClick={()=>edit(r)}><Pencil size={16}/></button><button className="icon-button danger" aria-label={'Delete attendance for '+(names.get(r.studentId)||'student')} onClick={()=>remove(r)}><Trash2 size={16}/></button></div></td>}
    </tr>)}</tbody></table>
    {!matched.length&&<div className="empty">No attendance records match your filters.</div>}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LayoutDashboard, UsersRound, UserCheck, School, CalendarCheck, GraduationCap, Wallet, CalendarDays, Megaphone, KeyRound, LogOut, Menu, X, Search, Plus, Pencil, Trash2, ChevronRight, ChevronDown, CircleHelp, Check, ShieldCheck } from 'lucide-react';
-import { type Database, type Entity, type Row, type User, type Role, entities, fields, labels, dateKey, academicYear, academicYearOptions, defaultFeeCategories, feeCategoryFor } from '../shared/model';
+import { type Database, type Entity, type Row, type User, type Role, entities, fields, labels, dateKey, academicYear, academicYearOptions, defaultFeeCategories, feeCategoryFor, deriveClassSubjects } from '../shared/model';
 import { seedData, demoUsers } from '../shared/seed';
 import { Login } from './Login';
 import { Dashboard, initials, displayDate, className } from './Dashboard';
@@ -10,7 +10,7 @@ import { api } from './api';
 import { StudentList } from './StudentList';
 import { TeacherList } from './TeacherList';
 import { ClassList } from './ClassList';
-import { AttendanceList } from './AttendanceList';
+import { AttendanceWorkspace } from './AttendanceWorkspace';
 import { GradeReport } from './GradeReport';
 import { Timetable } from './Timetable';
 import { FeeReport } from './FeeReport';
@@ -52,6 +52,7 @@ function readDemo(): Database {
     });
    }
    if(!db.feeCategories) db.feeCategories=defaultFeeCategories.map(c=>({...c}));
+   if(!db.classSubjects) db.classSubjects=deriveClassSubjects(db.lessons,db.grades);
    db.feeStructures=db.feeStructures.map(f=>({...f,categoryId:f.categoryId||feeCategoryFor(f.description)}));
    return db;
   }
@@ -64,7 +65,7 @@ function scopedDemo(db:Database,u:User):Database {
   const ids=db.lessons.filter(l=>l.teacherId===u.teacherId).map(l=>l.classId);
   const lessons=db.lessons.filter(l=>ids.includes(l.classId));
   const grades=db.grades.filter(g=>ids.includes(g.classId));
-  return {...db,lessons,grades,classes:db.classes.filter(c=>ids.includes(c.id)),
+  return {...db,lessons,grades,classSubjects:db.classSubjects.filter(s=>ids.includes(s.classId)),classes:db.classes.filter(c=>ids.includes(c.id)),
    students:db.students.filter(s=>ids.includes(s.classId)||grades.some(g=>g.studentId===s.id)),
    teachers:db.teachers.filter(t=>lessons.some(l=>l.teacherId===t.id)),
    attendance:db.attendance.filter(a=>db.students.some(s=>s.id===a.studentId&&ids.includes(s.classId))),
@@ -72,7 +73,7 @@ function scopedDemo(db:Database,u:User):Database {
  }
  const students=db.students.filter(s=>s.id===u.studentId), classIds=students.map(s=>s.classId);
  const lessons=db.lessons.filter(l=>classIds.includes(l.classId));
- return {...db,students,classes:db.classes.filter(c=>classIds.includes(c.id)),lessons,
+ return {...db,students,classes:db.classes.filter(c=>classIds.includes(c.id)),classSubjects:db.classSubjects.filter(s=>classIds.includes(s.classId)),lessons,
   feeStructures:db.feeStructures.filter(f=>classIds.includes(f.classId)||db.fees.some(r=>r.studentId===u.studentId&&r.structureId===f.id)),
   teachers:db.teachers.filter(t=>lessons.some(l=>l.teacherId===t.id)),
   attendance:db.attendance.filter(r=>r.studentId===u.studentId),grades:db.grades.filter(r=>r.studentId===u.studentId),
@@ -81,11 +82,10 @@ function scopedDemo(db:Database,u:User):Database {
 }
 function App() {
  const [user,setUser]=useState<User|null>(null), [demo,setDemo]=useState(false), [ready,setReady]=useState(false), [dataReady,setDataReady]=useState(false);
- const [db,setDb]=useState<Database>(()=>({students:[],teachers:[],classes:[],attendance:[],grades:[],fees:[],feeStructures:[],feeCategories:[],lessons:[],announcements:[]})), [page,setPage]=useState<Page>(pageFromPath);
+ const [db,setDb]=useState<Database>(()=>({students:[],teachers:[],classes:[],attendance:[],grades:[],fees:[],feeStructures:[],feeCategories:[],classSubjects:[],lessons:[],announcements:[]})), [page,setPage]=useState<Page>(pageFromPath);
  const [menu,setMenu]=useState(false), [search,setSearch]=useState(''), [error,setError]=useState('');
  const [editing,setEditing]=useState<{entity:Entity;row?:Row;defaults?:Record<string,string>}|null>(null), [deleting,setDeleting]=useState<{entity:Entity;row:Row}|null>(null);
  const [accounts,setAccounts]=useState<Account[]>([]), [accountOpen,setAccountOpen]=useState(false);
- const [registerOpen,setRegisterOpen]=useState(false);
  useEffect(()=>{
   const role=sessionStorage.getItem('campusly-demo-role');
   if(role && Object.prototype.hasOwnProperty.call(demoUsers,role)) {
@@ -96,7 +96,7 @@ function App() {
   api<User>('/me').then(setUser).catch(()=>{}).finally(()=>setReady(true));
  },[]);
  useEffect(()=>{
-  const onPop=()=>{setPage(pageFromPath());setSearch('');setMenu(false);setError('');setEditing(null);setDeleting(null);setAccountOpen(false);setRegisterOpen(false);};
+  const onPop=()=>{setPage(pageFromPath());setSearch('');setMenu(false);setError('');setEditing(null);setDeleting(null);setAccountOpen(false);};
   window.addEventListener('popstate',onPop);
   return ()=>window.removeEventListener('popstate',onPop);
  },[]);
@@ -149,7 +149,7 @@ function App() {
     const next={...full,[entity]:full[entity].filter(r=>r.id!==row.id)};
     if(entity==='classes'&&db.students.some(s=>s.classId===row.id) || entity==='teachers'&&db.lessons.some(l=>l.teacherId===row.id)) throw new Error('This record is still linked to another record.');
     if(entity==='students') for(const e of ['attendance','grades','fees'] as Entity[]) next[e]=next[e].filter(r=>r.studentId!==row.id);
-    if(entity==='classes') next.lessons=next.lessons.filter(r=>r.classId!==row.id);
+    if(entity==='classes') {next.lessons=next.lessons.filter(r=>r.classId!==row.id);next.classSubjects=next.classSubjects.filter(r=>r.classId!==row.id);}
     setDb(scopedDemo(next,user!));localStorage.setItem('campusly-data-v1',JSON.stringify(next));
    } else {await api('/records/'+entity+'/'+row.id,'DELETE');setDb(await api<Database>('/data'));}
    setDeleting(null);
@@ -171,7 +171,6 @@ function App() {
     ...marks.map(m=>({id:crypto.randomUUID(),date,...m}))]};
    setDb(scopedDemo(next,user!));localStorage.setItem('campusly-data-v1',JSON.stringify(next));
   } else {await api('/attendance/batch','POST',{date,marks});setDb(await api<Database>('/data'));}
-  setRegisterOpen(false);
  }
  async function saveFeeStructure(values:Record<string,string>,id?:string) {
   if(demo) {
@@ -215,6 +214,28 @@ function App() {
    setDb(scopedDemo(next,user!));localStorage.setItem('campusly-data-v1',JSON.stringify(next));
   } else {await api('/fee-categories/'+id,'DELETE');setDb(await api<Database>('/data'));}
  }
+ async function saveClassSubject(classId:string,name:string,id?:string) {
+  name=name.trim();
+  if(!name||name.length>100) throw new Error('Enter a subject name of up to 100 characters.');
+  if(demo) {
+   const full=readDemo(), current=full.classSubjects.find(s=>s.id===id);
+   if(full.classSubjects.some(s=>s.id!==id&&s.classId===classId&&s.name.toLowerCase()===name.toLowerCase())) throw new Error('This class already has that subject.');
+   const row={id:id||crypto.randomUUID(),classId,name};
+   const rename=(r:Row)=>current&&r.classId===classId&&r.subject.trim().toLowerCase()===current.name.toLowerCase()?{...r,subject:name}:r;
+   const next={...full,classSubjects:id?full.classSubjects.map(s=>s.id===id?row:s):[...full.classSubjects,row],lessons:full.lessons.map(rename),grades:full.grades.map(rename)};
+   setDb(scopedDemo(next,user!));localStorage.setItem('campusly-data-v1',JSON.stringify(next));
+  } else {
+   await api('/class-subjects'+(id?'/'+id:''),id?'PUT':'POST',{classId,name});setDb(await api<Database>('/data'));
+  }
+ }
+ async function removeClassSubject(id:string) {
+  if(demo) {
+   const full=readDemo(), subject=full.classSubjects.find(s=>s.id===id);
+   if(subject&&[...full.lessons,...full.grades].some(r=>r.classId===subject.classId&&r.subject.trim().toLowerCase()===subject.name.toLowerCase())) throw new Error('This subject is used in a timetable or grade record.');
+   const next={...full,classSubjects:full.classSubjects.filter(s=>s.id!==id)};
+   setDb(scopedDemo(next,user!));localStorage.setItem('campusly-data-v1',JSON.stringify(next));
+  } else {await api('/class-subjects/'+id,'DELETE');setDb(await api<Database>('/data'));}
+ }
  if(!ready) return <div className="loading"><BrandMark/> Loading Campusly…</div>;
  if(!user) return <Login onLogin={u=>{sessionStorage.removeItem('campusly-demo-role');setUser(u);setDemo(false);}} onDemo={enterDemo}/>;
  const pages=user.role==='admin'?adminPages:user.role==='teacher'?teacherPages:portalPages;
@@ -252,13 +273,14 @@ function App() {
      {dataReady?<ClassList rows={db.classes} admin={user.role==='admin'} edit={row=>setEditing({entity:'classes',row})} remove={row=>setDeleting({entity:'classes',row})}/>:<div className="panel muted">Loading classes…</div>}
     </>:page==='attendance'?<>
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Attendance</h1><p>{user.role==='admin'||user.role==='teacher'?'Manage class attendance records.':'View your attendance records.'}</p></div>
-      {(user.role==='admin'||user.role==='teacher')&&<div className="heading-actions"><button className="secondary" onClick={()=>setRegisterOpen(true)}><CalendarCheck size={18}/> Class register</button><button className="primary" onClick={()=>setEditing({entity:'attendance'})}><Plus size={18}/> Add attendance record</button></div>}</div>
-     {dataReady?<AttendanceList db={db} admin={user.role==='admin'||user.role==='teacher'} edit={row=>setEditing({entity:'attendance',row})} remove={row=>setDeleting({entity:'attendance',row})}/>:<div className="panel muted">Loading attendance…</div>}
+     </div>
+     {dataReady?<AttendanceWorkspace db={db} canMark={user.role==='admin'||user.role==='teacher'} save={saveRegister} edit={row=>setEditing({entity:'attendance',row})} remove={row=>setDeleting({entity:'attendance',row})}/>:<div className="panel muted">Loading attendance…</div>}
     </>:page==='fees'?<>
      {dataReady?<FeeReport db={db} user={user} saveStructure={saveFeeStructure} removeStructure={removeFeeStructure}
       saveFee={(v,id)=>saveRecord('fees',v,id)} saveCategory={saveFeeCategory} removeCategory={removeFeeCategory}/>:<div className="panel muted">Loading fees…</div>}
     </>:page==='lessons'?<>
-     {dataReady?<Timetable db={db} user={user} save={(v,id)=>saveRecord('lessons',v,id)} remove={row=>setDeleting({entity:'lessons',row})}/>:<div className="panel muted">Loading timetable…</div>}
+     {dataReady?<Timetable db={db} user={user} save={(v,id)=>saveRecord('lessons',v,id)} remove={row=>setDeleting({entity:'lessons',row})}
+      saveSubject={saveClassSubject} removeSubject={removeClassSubject}/>:<div className="panel muted">Loading timetable…</div>}
     </>:page==='grades'?<>
      {dataReady?<GradeReport db={db} user={user} add={defaults=>setEditing({entity:'grades',defaults})}
       edit={row=>setEditing({entity:'grades',row})} remove={row=>setDeleting({entity:'grades',row})}/>:<div className="panel muted">Loading grades…</div>}
@@ -280,21 +302,7 @@ function App() {
   {editing&&<RecordModal entity={editing.entity} row={editing.row} defaults={editing.defaults} db={db} close={()=>setEditing(null)} save={saveRecord}/>}
   {deleting&&<Modal title="Delete record?" close={()=>setDeleting(null)}><p className="muted">This will permanently delete the record and any dependent records.</p><div className="modal-actions"><button className="secondary" onClick={()=>setDeleting(null)}>Cancel</button><button className="delete-button" onClick={deleteRecord}>Delete record</button></div></Modal>}
   {accountOpen&&<AccountModal db={db} close={()=>setAccountOpen(false)} save={saveAccount} demo={demo}/>}
-  {registerOpen&&<RegisterModal db={db} close={()=>setRegisterOpen(false)} save={saveRegister}/>}
  </div>;
-}
-function RegisterModal({db,close,save}:{db:Database;close:()=>void;save:(date:string,marks:{studentId:string;status:string}[])=>Promise<void>}) {
- const [classId,setClassId]=useState(''),[date,setDate]=useState(dateKey()),[marks,setMarks]=useState<Record<string,string>>({}),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- const students=db.students.filter(s=>s.classId===classId&&s.status==='Active');
- function status(id:string) {return marks[id]||db.attendance.find(a=>a.studentId===id&&a.date===date)?.status||'Present';}
- async function submit(e:FormEvent) {e.preventDefault();setBusy(true);try {await save(date,students.map(s=>({studentId:s.id,status:status(s.id)})));}catch(e){setError((e as Error).message);}finally{setBusy(false);} }
- return <Modal title="Class attendance register" close={close}><form className="record-form" onSubmit={submit}>
-  <label>Class<select required value={classId} onChange={e=>{setClassId(e.target.value);setMarks({});}}><option value="">Select class</option>{db.classes.map(c=><option key={c.id} value={c.id}>{className(db,c.id)}</option>)}</select></label>
-  <label>Date<input required type="date" value={date} onChange={e=>{setDate(e.target.value);setMarks({});}}/></label>
-  {students.map(s=><div className="register-row" key={s.id}><b>{s.name}</b><select value={status(s.id)} onChange={e=>setMarks({...marks,[s.id]:e.target.value})}>{['Present','Absent','Late'].map(v=><option key={v}>{v}</option>)}</select></div>)}
-  {classId&&!students.length&&<div className="empty">No active students in this class.</div>}
-  {error&&<div className="error">{error}</div>}<div className="modal-actions"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={busy||!students.length}>Save register</button></div>
- </form></Modal>;
 }
 function singular(e:Entity) { return ({students:'student',teachers:'teacher',classes:'class',attendance:'attendance record',grades:'grade',fees:'fee',lessons:'lesson',announcements:'announcement'})[e]; }
 function Modal({title,close,children}:{title:string;close:()=>void;children:React.ReactNode}) {
@@ -302,12 +310,17 @@ function Modal({title,close,children}:{title:string;close:()=>void;children:Reac
  return <div className="modal-overlay" onMouseDown={close}><section className="modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={e=>e.stopPropagation()}><div className="modal-heading"><h2>{title}</h2><button className="icon-button" onClick={close} aria-label="Close"><X size={20}/></button></div>{children}</section></div>;
 }
 function RecordModal({entity,row,defaults,db,close,save}:{entity:Entity;row?:Row;defaults?:Record<string,string>;db:Database;close:()=>void;save:(e:Entity,v:Record<string,string>,id?:string)=>Promise<void>}) {
- const [values,setValues]=useState<Record<string,string>>(()=>Object.fromEntries(fields[entity].map(f=>[f.key,row?.[f.key]||defaults?.[f.key]|| (f.key==='academicYear'?academicYear():f.type==='date'?dateKey():f.type==='time'?'09:00':f.options?.[0]||'')])));
+ const [values,setValues]=useState<Record<string,string>>(()=>{
+  const initial=Object.fromEntries(fields[entity].map(f=>[f.key,row?.[f.key]||defaults?.[f.key]|| (f.key==='academicYear'?academicYear():f.type==='date'?dateKey():f.type==='time'?'09:00':f.options?.[0]||'')]));
+  if(entity==='grades'&&initial.subject) initial.subject=db.classSubjects.find(s=>s.classId===initial.classId&&s.name.toLowerCase()===initial.subject.trim().toLowerCase())?.name||'';
+  return initial;
+ });
  function change(key:string,value:string) {
   setValues(v=>{
    const next={...v,[key]:value};
    if(entity==='grades'&&key==='studentId') next.classId=db.students.find(s=>s.id===value)?.classId||'';
    if(entity==='grades'&&key==='classId'&&db.students.find(s=>s.id===v.studentId)?.classId!==value) next.studentId='';
+   if(entity==='grades'&&next.classId!==v.classId&&!db.classSubjects.some(s=>s.classId===next.classId&&s.name===v.subject)) next.subject='';
    return next;
   });
  }
@@ -315,7 +328,9 @@ function RecordModal({entity,row,defaults,db,close,save}:{entity:Entity;row?:Row
  async function submit(e:FormEvent) {e.preventDefault();setBusy(true);try {await save(entity,values,row?.id);} catch(e) {setError((e as Error).message);} finally {setBusy(false);} }
  return <Modal title={(row?'Edit ':'Add ')+singular(entity)} close={close}><form className="record-form" onSubmit={submit}>
   {fields[entity].map(f=><label key={f.key}>{f.label}
-   {f.key==='academicYear'?<select required value={values[f.key]} onChange={e=>change(f.key,e.target.value)}>
+   {entity==='grades'&&f.key==='subject'?<select required value={values.subject} onChange={e=>change('subject',e.target.value)}>
+    <option value="">Select class subject</option>{db.classSubjects.filter(s=>s.classId===values.classId).sort((a,b)=>a.name.localeCompare(b.name)).map(s=><option key={s.id} value={s.name}>{s.name}</option>)}
+   </select>:f.key==='academicYear'?<select required value={values[f.key]} onChange={e=>change(f.key,e.target.value)}>
     {academicYearOptions([values[f.key],...db.grades.map(g=>g.academicYear)]).map(y=><option key={y} value={y}>{y}</option>)}</select>:
     f.ref||f.options?<select required value={values[f.key]} onChange={e=>change(f.key,e.target.value)}><option value="">Select {f.label.toLowerCase()}</option>
     {f.ref?(entity==='grades'&&f.key==='studentId'&&values.classId?db.students.filter(s=>s.classId===values.classId||s.id===values.studentId):db[f.ref]).map(r=><option key={r.id} value={r.id}>{f.ref==='classes'?className(db,r.id):r.name}</option>):f.options?.map(o=><option key={o}>{o}</option>)}</select>:

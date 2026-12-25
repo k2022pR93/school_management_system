@@ -39,6 +39,7 @@ app.get('/api/data',auth,wrap(async(req,res)=>{
  for(const entity of entities) data[entity] = (await pool.query(`SELECT * FROM "${entity}" ORDER BY id`)).rows;
  data.feeStructures=(await pool.query('SELECT * FROM fee_structures ORDER BY description,id')).rows;
  data.feeCategories=(await pool.query('SELECT * FROM fee_categories ORDER BY name')).rows;
+ data.classSubjects=(await pool.query('SELECT * FROM class_subjects ORDER BY name')).rows;
  if(req.user!.role==='teacher') {
   const teacherId=req.user!.teacherId;
   const allLessons=data.lessons as {classId:string;teacherId:string}[];
@@ -71,6 +72,10 @@ app.get('/api/data',auth,wrap(async(req,res)=>{
   const classes=(data.classes as {id:string}[]).map(c=>c.id);
   data.feeStructures=(data.feeStructures as {classId:string}[]).filter(f=>classes.includes(f.classId));
  }
+ if(req.user!.role!=='admin') {
+  const ids=(data.classes as {id:string}[]).map(c=>c.id);
+  data.classSubjects=(data.classSubjects as {classId:string}[]).filter(s=>ids.includes(s.classId));
+ }
  res.json(data);
 }));
 async function teacherStudentIds(teacherId:string) {
@@ -95,6 +100,35 @@ app.post('/api/attendance/batch',auth,wrap(async(req,res)=>{
  } catch(e) {await client.query('ROLLBACK');throw e;} finally {client.release();}
 }));
 function entityOf(raw: string): Entity | undefined { return entities.find(e=>e===raw); }
+app.post('/api/class-subjects',auth,admin,wrap(async(req,res)=>{
+ const {classId}=req.body||{}, name=typeof req.body?.name==='string'?req.body.name.trim():'';
+ if(typeof classId!=='string'||!name||name.length>100) return res.status(400).json({error:'Select a class and enter a subject name.'});
+ const result=await pool.query('INSERT INTO class_subjects (id,"classId",name) VALUES ($1,$2,$3) RETURNING *',[randomUUID(),classId,name]);
+ res.status(201).json(result.rows[0]);
+}));
+app.put('/api/class-subjects/:id',auth,admin,wrap(async(req,res)=>{
+ const name=typeof req.body?.name==='string'?req.body.name.trim():'';
+ if(!name||name.length>100) return res.status(400).json({error:'Enter a subject name of up to 100 characters.'});
+ const client=await pool.connect();
+ try {
+  await client.query('BEGIN');
+  const current=(await client.query('SELECT * FROM class_subjects WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
+  if(!current) {await client.query('ROLLBACK');return res.status(404).json({error:'Subject not found.'});}
+  const result=await client.query('UPDATE class_subjects SET name=$1 WHERE id=$2 RETURNING *',[name,req.params.id]);
+  for(const table of ['lessons','grades']) await client.query(
+   `UPDATE ${table} SET subject=$1 WHERE "classId"=$2 AND lower(trim(subject))=lower($3)`,[name,current.classId,current.name]);
+  await client.query('COMMIT');res.json(result.rows[0]);
+ } catch(e) {await client.query('ROLLBACK');throw e;} finally {client.release();}
+}));
+app.delete('/api/class-subjects/:id',auth,admin,wrap(async(req,res)=>{
+ const current=(await pool.query('SELECT * FROM class_subjects WHERE id=$1',[req.params.id])).rows[0];
+ if(!current) return res.status(404).json({error:'Subject not found.'});
+ const used=await pool.query(
+  'SELECT 1 FROM lessons WHERE "classId"=$1 AND lower(trim(subject))=lower($2) UNION ALL SELECT 1 FROM grades WHERE "classId"=$1 AND lower(trim(subject))=lower($2) LIMIT 1',
+  [current.classId,current.name]);
+ if(used.rowCount) return res.status(409).json({error:'This subject is used in a timetable or grade record.'});
+ await pool.query('DELETE FROM class_subjects WHERE id=$1',[req.params.id]);res.json({ok:true});
+}));
 function validate(entity: Entity, body: Record<string,unknown>) {
  for(const f of fields[entity]) {
   const v=body[f.key];

@@ -1,7 +1,7 @@
 export type Role = 'admin' | 'teacher' | 'student' | 'parent';
 export type Entity = 'students' | 'teachers' | 'classes' | 'attendance' | 'grades' | 'fees' | 'lessons' | 'announcements';
 export type Row = { id: string; [key: string]: string };
-export type Database = Record<Entity, Row[]> & {feeStructures:Row[];feeCategories:Row[]};
+export type Database = Record<Entity, Row[]> & {feeStructures:Row[];feeCategories:Row[];classSubjects:Row[]};
 export type User = { id: string; name: string; email: string; role: Role; studentId?: string; teacherId?: string };
 export const entities: Entity[] = ['students','teachers','classes','attendance','grades','fees','lessons','announcements'];
 export const labels: Record<Entity,string> = { students:'Students', teachers:'Teachers', classes:'Classes', attendance:'Attendance', grades:'Grades', fees:'Fees', lessons:'Timetable', announcements:'Announcements' };
@@ -37,6 +37,16 @@ export const defaultFeeCategories:Row[]=[
 export function feeCategoryFor(description:string) {
  const text=description.toLowerCase();
  return defaultFeeCategories.find(c=>c.id!=='other'&&text.includes(c.name.toLowerCase()))?.id||'other';
+}
+export function deriveClassSubjects(lessons:Row[],grades:Row[]):Row[] {
+ const subjects=new Map<string,Row>();
+ for(const row of [...lessons,...grades]) {
+  const name=row.subject?.trim(), classId=row.classId;
+  if(!name||!classId) continue;
+  const key=classId+'|'+name.toLowerCase();
+  if(!subjects.has(key)) subjects.set(key,{id:'subject-'+encodeURIComponent(key),classId,name});
+ }
+ return Array.from(subjects.values());
 }
 export function gradeSummary(rows:Row[]) {
  const obtained=rows.reduce((n,r)=>n+Number(r.score),0), maximum=rows.reduce((n,r)=>n+Number(r.total),0);
