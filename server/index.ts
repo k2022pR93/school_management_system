@@ -2,7 +2,7 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import { randomBytes, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pool, hashPassword, checkPassword, tokenHash } from './db';
-import { entities, fields, type Entity, type Role, type User } from '../shared/model';
+import { defaultFeeCategories, entities, fields, type Entity, type Role, type User } from '../shared/model';
 const app = express();
 app.use(express.json({limit:'100kb'}));
 type AuthRequest = Request & { user?: User & { studentIds: string[] } };
@@ -37,15 +37,18 @@ app.get('/api/me',auth,(req: AuthRequest,res)=>res.json(req.user));
 app.get('/api/data',auth,wrap(async(req,res)=>{
  const data: Record<string,unknown> = {};
  for(const entity of entities) data[entity] = (await pool.query(`SELECT * FROM "${entity}" ORDER BY id`)).rows;
+ data.feeStructures=(await pool.query('SELECT * FROM fee_structures ORDER BY description,id')).rows;
+ data.feeCategories=(await pool.query('SELECT * FROM fee_categories ORDER BY name')).rows;
  if(req.user!.role==='teacher') {
   const teacherId=req.user!.teacherId;
-  const lessons=(data.lessons as {classId:string;teacherId:string}[]).filter(l=>l.teacherId===teacherId);
-  const classIds=lessons.map(l=>l.classId);
+  const allLessons=data.lessons as {classId:string;teacherId:string}[];
+  const classIds=allLessons.filter(l=>l.teacherId===teacherId).map(l=>l.classId);
+  const lessons=allLessons.filter(l=>classIds.includes(l.classId));
   const grades=(data.grades as {classId:string;studentId:string}[]).filter(g=>classIds.includes(g.classId));
   const students=(data.students as {id:string;classId:string}[]).filter(s=>classIds.includes(s.classId)||grades.some(g=>g.studentId===s.id));
   data.students=students; data.grades=grades; data.lessons=lessons;
   data.classes=(data.classes as {id:string}[]).filter(c=>classIds.includes(c.id));
-  data.teachers=(data.teachers as {id:string}[]).filter(t=>t.id===teacherId);
+  data.teachers=(data.teachers as {id:string}[]).filter(t=>lessons.some(l=>l.teacherId===t.id));
   const studentIds=students.filter(s=>classIds.includes(s.classId)).map(s=>s.id);
   data.attendance=(data.attendance as {studentId:string}[]).filter(a=>studentIds.includes(a.studentId));
   data.fees=[];
@@ -62,6 +65,11 @@ app.get('/api/data',auth,wrap(async(req,res)=>{
   data.teachers=(data.teachers as {id:string}[]).filter(r=>lessons.some(l=>l.teacherId===r.id));
   const audience=req.user!.role==='student'?'Students':'Parents';
   data.announcements=(data.announcements as {audience:string}[]).filter(r=>r.audience==='Everyone'||r.audience===audience);
+ }
+ if(req.user!.role==='teacher') {data.feeStructures=[];data.feeCategories=[];}
+ else if(req.user!.role!=='admin') {
+  const classes=(data.classes as {id:string}[]).map(c=>c.id);
+  data.feeStructures=(data.feeStructures as {classId:string}[]).filter(f=>classes.includes(f.classId));
  }
  res.json(data);
 }));
@@ -97,12 +105,73 @@ function validate(entity: Entity, body: Record<string,unknown>) {
   if(f.type==='date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return `Invalid ${f.label}.`;
  }
  if(entity==='grades' && (Number(body.total)<=0 || Number(body.score)>Number(body.total))) return 'Score must be within the total.';
- if(entity==='grades') {
+ if(entity==='grades'||entity==='fees') {
   const year=String(body.academicYear);
   if(!/^\d{4}-\d{4}$/.test(year)||Number(year.slice(5))!==Number(year.slice(0,4))+1) return 'Academic year must use the format 2026-2027.';
  }
  return '';
 }
+async function feeRecordError(body:Record<string,string>) {
+ const result=await pool.query('SELECT * FROM fee_structures WHERE id=$1',[body.structureId]);
+ const f=result.rows[0];
+ if(!f||f.classId!==body.classId||f.academicYear!==body.academicYear||f.description!==body.description||f.amount!==body.amount||f.date!==body.date)
+  return 'Choose a fee item from the selected class and academic year.';
+ return '';
+}
+function structureError(body:Record<string,unknown>) {
+ if(!body||['classId','academicYear','categoryId','description','amount','date'].some(k=>typeof body[k]!=='string'||!(body[k] as string).trim())) return 'Complete all fee structure fields.';
+ const year=String(body.academicYear);
+ if(!/^\d{4}-\d{4}$/.test(year)||Number(year.slice(5))!==Number(year.slice(0,4))+1) return 'Invalid academic year.';
+ if(!Number.isFinite(Number(body.amount))||Number(body.amount)<0||!/^\d{4}-\d{2}-\d{2}$/.test(String(body.date))) return 'Invalid amount or due date.';
+ return '';
+}
+app.post('/api/fee-structures',auth,admin,wrap(async(req,res)=>{
+ const error=structureError(req.body);if(error) return res.status(400).json({error});
+ const {classId,academicYear,categoryId,description,amount,date}=req.body;
+ const result=await pool.query('INSERT INTO fee_structures (id,"classId","academicYear","categoryId",description,amount,date) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',[randomUUID(),classId,academicYear,categoryId,description.trim(),amount,date]);
+ res.status(201).json(result.rows[0]);
+}));
+app.put('/api/fee-structures/:id',auth,admin,wrap(async(req,res)=>{
+ const error=structureError(req.body);if(error) return res.status(400).json({error});
+ const linked=await pool.query('SELECT 1 FROM fees WHERE "structureId"=$1 LIMIT 1',[req.params.id]);
+ if(linked.rowCount) {
+  const current=(await pool.query('SELECT * FROM fee_structures WHERE id=$1',[req.params.id])).rows[0];
+  const unchanged=current&&['classId','academicYear','description','amount','date'].every(k=>current[k]===req.body[k]);
+  if(!unchanged) return res.status(409).json({error:'This fee item has student records. Only its category can be changed.'});
+ }
+ const {classId,academicYear,categoryId,description,amount,date}=req.body;
+ const result=await pool.query('UPDATE fee_structures SET "classId"=$1,"academicYear"=$2,description=$3,amount=$4,date=$5,"categoryId"=$6 WHERE id=$7 RETURNING *',[classId,academicYear,description.trim(),amount,date,categoryId,req.params.id]);
+ if(!result.rowCount) return res.status(404).json({error:'Fee item not found.'});
+ res.json(result.rows[0]);
+}));
+app.delete('/api/fee-structures/:id',auth,admin,wrap(async(req,res)=>{
+ const result=await pool.query('DELETE FROM fee_structures WHERE id=$1',[req.params.id]);
+ if(!result.rowCount) return res.status(404).json({error:'Fee item not found.'});
+ res.json({ok:true});
+}));
+app.post('/api/fee-categories',auth,admin,wrap(async(req,res)=>{
+ const name=typeof req.body?.name==='string'?req.body.name.trim():'';
+ if(!name||name.length>80) return res.status(400).json({error:'Enter a category name of up to 80 characters.'});
+ const duplicate=await pool.query('SELECT 1 FROM fee_categories WHERE lower(name)=lower($1)',[name]);
+ if(duplicate.rowCount) return res.status(409).json({error:'This category already exists.'});
+ const result=await pool.query('INSERT INTO fee_categories VALUES ($1,$2) RETURNING *',[randomUUID(),name]);
+ res.status(201).json(result.rows[0]);
+}));
+app.put('/api/fee-categories/:id',auth,admin,wrap(async(req,res)=>{
+ const name=typeof req.body?.name==='string'?req.body.name.trim():'';
+ if(!name||name.length>80) return res.status(400).json({error:'Enter a category name of up to 80 characters.'});
+ const duplicate=await pool.query('SELECT 1 FROM fee_categories WHERE lower(name)=lower($1) AND id<>$2',[name,req.params.id]);
+ if(duplicate.rowCount) return res.status(409).json({error:'This category already exists.'});
+ const result=await pool.query('UPDATE fee_categories SET name=$1 WHERE id=$2 RETURNING *',[name,req.params.id]);
+ if(!result.rowCount) return res.status(404).json({error:'Category not found.'});
+ res.json(result.rows[0]);
+}));
+app.delete('/api/fee-categories/:id',auth,admin,wrap(async(req,res)=>{
+ if(defaultFeeCategories.some(c=>c.id===req.params.id)) return res.status(409).json({error:'Standard categories cannot be deleted.'});
+ const result=await pool.query('DELETE FROM fee_categories WHERE id=$1',[req.params.id]);
+ if(!result.rowCount) return res.status(404).json({error:'Category not found.'});
+ res.json({ok:true});
+}));
 const recordAccess=wrap(async(req,res,next)=>{
  if(req.user?.role==='admin') {next();return;}
  if(req.user?.role!=='teacher'||!req.user.teacherId) return res.status(403).json({error:'Access denied.'});
@@ -133,6 +202,7 @@ const recordAccess=wrap(async(req,res,next)=>{
 app.post('/api/records/:entity',auth,recordAccess,wrap(async(req,res)=>{
  const entity=entityOf(req.params.entity); if(!entity) return res.status(404).json({error:'Unknown collection.'});
  const error=validate(entity,req.body); if(error) return res.status(400).json({error});
+ if(entity==='fees') {const error=await feeRecordError(req.body);if(error) return res.status(400).json({error});}
  const keys=fields[entity].map(f=>f.key), id=randomUUID();
  const result=await pool.query(`INSERT INTO "${entity}" (id,${keys.map(k=>'"'+k+'"').join(',')}) VALUES (${[id,...keys].map((_,i)=>'$'+(i+1)).join(',')}) RETURNING *`,[id,...keys.map(k=>req.body[k].trim())]);
  res.status(201).json(result.rows[0]);
@@ -140,6 +210,7 @@ app.post('/api/records/:entity',auth,recordAccess,wrap(async(req,res)=>{
 app.put('/api/records/:entity/:id',auth,recordAccess,wrap(async(req,res)=>{
  const entity=entityOf(req.params.entity); if(!entity) return res.status(404).json({error:'Unknown collection.'});
  const error=validate(entity,req.body); if(error) return res.status(400).json({error});
+ if(entity==='fees') {const error=await feeRecordError(req.body);if(error) return res.status(400).json({error});}
  const keys=fields[entity].map(f=>f.key);
  const result=await pool.query(`UPDATE "${entity}" SET ${keys.map((k,i)=>'"'+k+'"=$'+(i+1)).join(',')} WHERE id=$${keys.length+1} RETURNING *`,[...keys.map(k=>req.body[k].trim()),req.params.id]);
  if(!result.rowCount) return res.status(404).json({error:'Record not found.'});

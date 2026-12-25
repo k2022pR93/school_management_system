@@ -24,3 +24,39 @@ ALTER TABLE grades ALTER COLUMN "classId" SET NOT NULL;
 ALTER TABLE grades ALTER COLUMN "academicYear" SET NOT NULL;
 ALTER TABLE grades ALTER COLUMN "assessmentType" SET NOT NULL;
 ALTER TABLE grades ALTER COLUMN "assessmentName" SET NOT NULL;
+CREATE TABLE IF NOT EXISTS fee_structures (
+ id text PRIMARY KEY, "classId" text NOT NULL REFERENCES classes(id),
+ "academicYear" text NOT NULL, description text NOT NULL, amount text NOT NULL, date text NOT NULL
+);
+ALTER TABLE fees ADD COLUMN IF NOT EXISTS "classId" text REFERENCES classes(id);
+ALTER TABLE fees ADD COLUMN IF NOT EXISTS "academicYear" text;
+ALTER TABLE fees ADD COLUMN IF NOT EXISTS "structureId" text REFERENCES fee_structures(id);
+UPDATE fees f SET "classId"=s."classId",
+ "academicYear"=(substring(f.date,1,4)::int - CASE WHEN substring(f.date,6,2)::int < 7 THEN 1 ELSE 0 END)::text || '-' ||
+ (substring(f.date,1,4)::int + CASE WHEN substring(f.date,6,2)::int < 7 THEN 0 ELSE 1 END)::text
+ FROM students s WHERE f."studentId"=s.id AND f."classId" IS NULL;
+INSERT INTO fee_structures (id,"classId","academicYear",description,amount,date)
+ SELECT DISTINCT 'legacy-'||md5(concat_ws('|',"classId","academicYear",description,amount,date)),
+ "classId","academicYear",description,amount,date FROM fees WHERE "structureId" IS NULL
+ ON CONFLICT (id) DO NOTHING;
+UPDATE fees SET "structureId"='legacy-'||md5(concat_ws('|',"classId","academicYear",description,amount,date)) WHERE "structureId" IS NULL;
+ALTER TABLE fees ALTER COLUMN "classId" SET NOT NULL;
+ALTER TABLE fees ALTER COLUMN "academicYear" SET NOT NULL;
+ALTER TABLE fees ALTER COLUMN "structureId" SET NOT NULL;
+CREATE TABLE IF NOT EXISTS fee_categories (id text PRIMARY KEY, name text NOT NULL UNIQUE);
+INSERT INTO fee_categories (id,name) VALUES
+ ('tuition','Tuition'),('admission','Admission'),('examination','Examination'),('transport','Transport'),
+ ('laboratory','Laboratory'),('library','Library'),('sports','Sports'),('other','Other')
+ ON CONFLICT (id) DO NOTHING;
+ALTER TABLE fee_structures ADD COLUMN IF NOT EXISTS "categoryId" text REFERENCES fee_categories(id);
+UPDATE fee_structures SET "categoryId"=CASE
+ WHEN lower(description) LIKE '%tuition%' THEN 'tuition'
+ WHEN lower(description) LIKE '%admission%' THEN 'admission'
+ WHEN lower(description) LIKE '%exam%' THEN 'examination'
+ WHEN lower(description) LIKE '%transport%' THEN 'transport'
+ WHEN lower(description) LIKE '%laboratory%' OR lower(description) LIKE '%lab %' THEN 'laboratory'
+ WHEN lower(description) LIKE '%library%' THEN 'library'
+ WHEN lower(description) LIKE '%sport%' THEN 'sports'
+ ELSE 'other' END WHERE "categoryId" IS NULL;
+ALTER TABLE fee_structures ALTER COLUMN "categoryId" SET DEFAULT 'other';
+ALTER TABLE fee_structures ALTER COLUMN "categoryId" SET NOT NULL;

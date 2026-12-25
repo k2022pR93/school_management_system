@@ -8,6 +8,9 @@ try {
  await client.query(await readFile(new URL('./schema.sql', import.meta.url),'utf8'));
  const data = seedData();
  for (const entity of ['classes','teachers',...entities.filter(e=>e!=='classes' && e!=='teachers')] as typeof entities) {
+  if(entity==='fees') for(const f of data.feeStructures) await client.query(
+   'INSERT INTO fee_structures (id,"classId","academicYear",description,amount,date,"categoryId") VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO NOTHING',
+   [f.id,f.classId,f.academicYear,f.description,f.amount,f.date,f.categoryId]);
   const keys = ['id',...fields[entity].map(f=>f.key)];
   for (const row of data[entity]) await client.query(
    `INSERT INTO "${entity}" (${keys.map(k=>'"'+k+'"').join(',')}) VALUES (${keys.map((_,i)=>'$'+(i+1)).join(',')}) ON CONFLICT (id) DO NOTHING`, keys.map(k=>row[k]));

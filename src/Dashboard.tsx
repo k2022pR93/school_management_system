@@ -2,11 +2,14 @@ import { useMemo } from 'react';
 import { UsersRound, UserCheck, School, CalendarCheck, ArrowUpRight, BookOpen, GraduationCap, Wallet, Megaphone, Clock, TrendingUp } from 'lucide-react';
 import { dateKey, dayOffset, type Database, type Entity, type User } from '../shared/model';
 import { SchoolArt } from './SchoolArt';
+import { weekday } from '../shared/timetable';
+import { academicYear } from '../shared/model';
 export function initials(name:string) { return name.split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase(); }
 export function displayDate(date:string) { return new Date(date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
 export function className(db:Database,id:string) { const c=db.classes.find(c=>c.id===id); return c?c.name+' · '+c.section:'—'; }
 export function Dashboard({db,user,go}: {db:Database;user:User;go:(e:Entity)=>void}) {
  const today=dateKey(), todays=db.attendance.filter(a=>a.date===today);
+ const scheduledToday=db.lessons.filter(l=>academicYear(l.date)===academicYear(today)&&weekday(l.date)===weekday(today)&&(user.role!=='teacher'||l.teacherId===user.teacherId));
  const present=todays.filter(a=>a.status==='Present'||a.status==='Late').length;
  const absent=todays.filter(a=>a.status==='Absent').length;
  const rate=todays.length?Math.round(present/todays.length*100):0;
@@ -25,11 +28,11 @@ export function Dashboard({db,user,go}: {db:Database;user:User;go:(e:Entity)=>vo
   {label:'Assigned classes',value:db.classes.length,detail:'Your class groups',icon:School,tone:'mint',to:'classes' as Entity},
   {label:'Attendance today',value:rate+'%',detail:present+' present',icon:CalendarCheck,tone:'blue',to:'attendance' as Entity},
   {label:'Grade records',value:db.grades.length,detail:'Class results',icon:GraduationCap,tone:'amber',to:'grades' as Entity},
-  {label:'Scheduled lessons',value:db.lessons.filter(l=>l.date===today).length,detail:'Lessons today',icon:BookOpen,tone:'violet',to:'lessons' as Entity}
+  {label:'Scheduled lessons',value:scheduledToday.length,detail:'Lessons today',icon:BookOpen,tone:'violet',to:'lessons' as Entity}
  ]:[
   {label:'Attendance today',value:rate+'%',detail:present+' present',icon:CalendarCheck,tone:'mint',to:'attendance' as Entity},
   {label:'Subjects graded',value:new Set(db.grades.map(g=>g.subject)).size,detail:'Recorded subjects',icon:GraduationCap,tone:'blue',to:'grades' as Entity},
-  {label:'Scheduled lessons',value:db.lessons.filter(l=>l.date===today).length,detail:'Lessons today',icon:BookOpen,tone:'amber',to:'lessons' as Entity},
+  {label:'Scheduled lessons',value:scheduledToday.length,detail:'Lessons today',icon:BookOpen,tone:'amber',to:'lessons' as Entity},
   {label:'Pending fees',value:db.fees.filter(f=>f.status==='Pending').length,detail:'Outstanding items',icon:Wallet,tone:'violet',to:'fees' as Entity}
  ];
  return <>

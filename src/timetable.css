@@ -1,0 +1,30 @@
+.timetable-filters{margin-bottom:16px}
+.timetable-filters .report-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:680px}
+.timetable-panel{padding:20px}
+.week-heading,.day-schedule-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.week-heading h2{font-size:21px;letter-spacing:-.7px}
+.week-heading p,.week-day-title small,.day-tabs small{color:var(--muted);font-size:12px}
+.week-controls{display:flex;gap:6px}
+.day-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:17px 0;padding-bottom:15px;border-bottom:1px solid var(--line)}
+.day-tabs button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-height:43px;min-width:54px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:13px}
+.day-tabs button.selected{background:#e4efdf;border-color:#83a786;color:var(--deep)}
+.week-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.week-day{background:#f5f8f2;border:1px solid var(--line);border-radius:11px;padding:8px;min-width:0}
+.week-day-title{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:4px 2px 10px;text-align:left}
+.week-day-title b{font-size:13px}
+.period-card{border:1px solid #dce8d7;border-left:3px solid #719b76;border-radius:8px;background:white;padding:10px 8px;margin:5px 0;min-width:0;overflow-wrap:anywhere}
+.period-card strong,.period-teacher,.period-time{display:flex;align-items:center;gap:5px}
+.period-card strong{font-size:14px;margin:5px 0}
+.period-time,.period-teacher{color:var(--muted);font-size:11px}
+.period-time{color:var(--green);font-weight:700}
+.period-time svg,.period-teacher svg{flex-shrink:0}
+.period-actions{display:flex;gap:2px;margin-top:4px}
+.day-empty{font-size:12px;color:var(--muted);padding:10px 2px}
+.add-period{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--green);padding:8px 2px}
+.day-schedule-heading{margin-bottom:12px}
+.day-schedule .period-card{display:flex;align-items:center;gap:16px;padding:13px;flex-wrap:wrap}
+.day-schedule .period-card strong{flex:1}
+.day-schedule .period-time{min-width:85px}
+@media(max-width:1350px){.week-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.week-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.timetable-panel{padding:13px}.day-tabs button{min-width:45px;padding:5px 7px}}
+@media(max-width:420px){.timetable-filters .report-filter-grid{grid-template-columns:1fr}.week-grid{grid-template-columns:1fr}}

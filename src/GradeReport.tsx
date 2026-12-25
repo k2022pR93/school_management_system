@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, ChevronDown, Download, GraduationCap, Plus, Search, School, Pencil, Trash2 } from 'lucide-react';
-import { academicYear, gradeSummary, type Database, type Row, type User } from '../shared/model';
+import { academicYear, academicYearOptions, gradeSummary, type Database, type Row, type User } from '../shared/model';
 import { className, initials } from './Dashboard';
 import './grades.css';
 type Props={db:Database;user:User;add:(defaults:Record<string,string>)=>void;edit:(r:Row)=>void;remove:(r:Row)=>void};
@@ -14,10 +14,7 @@ export function GradeReport({db,user,add,edit,remove}:Props) {
  const [assessment,setAssessment]=useState(initial.get('assessment')||'');
  const [search,setSearch]=useState(''),[open,setOpen]=useState(false),[active,setActive]=useState(0);
  const [pdfBusy,setPdfBusy]=useState(false),[error,setError]=useState('');
- const years=useMemo(()=>{
-  const start=Number(academicYear().slice(0,4));
-  return Array.from(new Set([...[start-1,start,start+1].map(y=>y+'-'+(y+1)),...db.grades.map(g=>g.academicYear)])).filter(Boolean).sort().reverse();
- },[db.grades]);
+ const years=useMemo(()=>academicYearOptions(db.grades.map(g=>g.academicYear)),[db.grades]);
  const selectedYear=years.includes(year)?year:years[0];
  const selectedClass=db.classes.find(c=>c.id===classId)?.id||db.classes.find(c=>db.grades.some(g=>g.classId===c.id&&g.academicYear===selectedYear))?.id||db.classes[0]?.id||'';
  const classGrades=useMemo(()=>db.grades.filter(g=>g.academicYear===selectedYear&&g.classId===selectedClass),[db.grades,selectedYear,selectedClass]);

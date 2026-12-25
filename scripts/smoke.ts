@@ -30,6 +30,17 @@ try {
   assert.equal(login.data.role,role); assert.ok(login.cookie); sessions[role]=login.cookie;
  }
  const admin=await request('/data','GET',undefined,sessions.admin);
+ const sampleStudent=admin.data.students[0];
+ const category=await request('/fee-categories','POST',{name:'Smoke activity category'},sessions.admin);
+ const feeItem=await request('/fee-structures','POST',{
+  classId:sampleStudent.classId,academicYear:admin.data.grades[0].academicYear,categoryId:category.data.id,
+  description:'Smoke test activity fee',amount:'125',date:'2026-12-20'
+ },sessions.admin);
+ await request('/records/fees','POST',{
+  studentId:sampleStudent.id,classId:feeItem.data.classId,academicYear:feeItem.data.academicYear,
+  structureId:feeItem.data.id,description:feeItem.data.description,amount:feeItem.data.amount,
+  date:feeItem.data.date,status:'Paid'
+ },sessions.admin);
  const student=await request('/data','GET',undefined,sessions.student);
  const parent=await request('/data','GET',undefined,sessions.parent);
  const teacher=await request('/data','GET',undefined,sessions.teacher);

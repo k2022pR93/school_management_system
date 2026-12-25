@@ -11,6 +11,8 @@
     "db:setup": "tsx server/setup.ts",
     "db:migrate": "tsx server/migrate.ts",
     "db:seed:grades": "tsx server/seed-grades.ts",
+    "db:seed:timetable": "tsx server/seed-timetable.ts",
+    "db:seed:fees": "tsx server/seed-fees.ts",
     "test:smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {

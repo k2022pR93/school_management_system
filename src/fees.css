@@ -1,0 +1,11 @@
+.fee-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:680px}
+.fee-panel{margin-bottom:16px}
+.fee-total{font-size:18px;color:var(--green)}
+.fee-combo{max-width:400px}
+.fee-stats{margin:16px 0}
+.fee-category-filter{max-width:230px;margin-bottom:12px;font-size:12px}
+.fee-category-filter select{height:38px;border:1px solid var(--line);border-radius:8px;background:white;padding:0 9px;color:var(--ink)}
+.fee-category-label{display:block;color:var(--muted);margin-top:3px}
+.category-list{margin:14px 0}
+.category-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+@media(max-width:480px){.fee-filter-grid{grid-template-columns:1fr}}

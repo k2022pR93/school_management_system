@@ -1,7 +1,7 @@
 import React, { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LayoutDashboard, UsersRound, UserCheck, School, CalendarCheck, GraduationCap, Wallet, CalendarDays, Megaphone, KeyRound, LogOut, Menu, X, Search, Plus, Pencil, Trash2, ChevronRight, ChevronDown, CircleHelp, Check, ShieldCheck } from 'lucide-react';
-import { type Database, type Entity, type Row, type User, type Role, entities, fields, labels, dateKey, academicYear } from '../shared/model';
+import { type Database, type Entity, type Row, type User, type Role, entities, fields, labels, dateKey, academicYear, academicYearOptions, defaultFeeCategories, feeCategoryFor } from '../shared/model';
 import { seedData, demoUsers } from '../shared/seed';
 import { Login } from './Login';
 import { Dashboard, initials, displayDate, className } from './Dashboard';
@@ -12,6 +12,8 @@ import { TeacherList } from './TeacherList';
 import { ClassList } from './ClassList';
 import { AttendanceList } from './AttendanceList';
 import { GradeReport } from './GradeReport';
+import { Timetable } from './Timetable';
+import { FeeReport } from './FeeReport';
 import './style.css';
 const icons = {dashboard:LayoutDashboard,students:UsersRound,teachers:UserCheck,classes:School,attendance:CalendarCheck,grades:GraduationCap,fees:Wallet,lessons:CalendarDays,announcements:Megaphone,accounts:KeyRound};
 type Page = 'dashboard'|'accounts'|Entity;
@@ -40,6 +42,17 @@ function readDemo(): Database {
    const db=JSON.parse(saved) as Database;
    db.grades=db.grades.map(g=>({...g,classId:g.classId||db.students.find(s=>s.id===g.studentId)?.classId||'',
     academicYear:g.academicYear||academicYear(g.date),assessmentType:g.assessmentType||'Unspecified',assessmentName:g.assessmentName||'Unspecified'}));
+   if(!db.feeStructures) {
+    db.feeStructures=[];
+    db.fees=db.fees.map(f=>{
+     const classId=f.classId||db.students.find(s=>s.id===f.studentId)?.classId||'', year=f.academicYear||academicYear(f.date);
+     let item=db.feeStructures.find(s=>s.classId===classId&&s.academicYear===year&&s.description===f.description&&s.amount===f.amount&&s.date===f.date);
+     if(!item) {item={id:'demo-fee-'+f.id,classId,academicYear:year,description:f.description,amount:f.amount,date:f.date};db.feeStructures.push(item);}
+     return {...f,classId,academicYear:year,structureId:item.id};
+    });
+   }
+   if(!db.feeCategories) db.feeCategories=defaultFeeCategories.map(c=>({...c}));
+   db.feeStructures=db.feeStructures.map(f=>({...f,categoryId:f.categoryId||feeCategoryFor(f.description)}));
    return db;
   }
  } catch { /* use fresh sample data */ }
@@ -48,17 +61,19 @@ function readDemo(): Database {
 function scopedDemo(db:Database,u:User):Database {
  if(u.role==='admin') return db;
  if(u.role==='teacher') {
-  const lessons=db.lessons.filter(l=>l.teacherId===u.teacherId), ids=lessons.map(l=>l.classId);
+  const ids=db.lessons.filter(l=>l.teacherId===u.teacherId).map(l=>l.classId);
+  const lessons=db.lessons.filter(l=>ids.includes(l.classId));
   const grades=db.grades.filter(g=>ids.includes(g.classId));
   return {...db,lessons,grades,classes:db.classes.filter(c=>ids.includes(c.id)),
    students:db.students.filter(s=>ids.includes(s.classId)||grades.some(g=>g.studentId===s.id)),
-   teachers:db.teachers.filter(t=>t.id===u.teacherId),
+   teachers:db.teachers.filter(t=>lessons.some(l=>l.teacherId===t.id)),
    attendance:db.attendance.filter(a=>db.students.some(s=>s.id===a.studentId&&ids.includes(s.classId))),
-   fees:[],announcements:db.announcements.filter(a=>a.audience==='Everyone'||a.audience==='Teachers')};
+   fees:[],feeStructures:[],feeCategories:[],announcements:db.announcements.filter(a=>a.audience==='Everyone'||a.audience==='Teachers')};
  }
  const students=db.students.filter(s=>s.id===u.studentId), classIds=students.map(s=>s.classId);
  const lessons=db.lessons.filter(l=>classIds.includes(l.classId));
  return {...db,students,classes:db.classes.filter(c=>classIds.includes(c.id)),lessons,
+  feeStructures:db.feeStructures.filter(f=>classIds.includes(f.classId)||db.fees.some(r=>r.studentId===u.studentId&&r.structureId===f.id)),
   teachers:db.teachers.filter(t=>lessons.some(l=>l.teacherId===t.id)),
   attendance:db.attendance.filter(r=>r.studentId===u.studentId),grades:db.grades.filter(r=>r.studentId===u.studentId),
   fees:db.fees.filter(r=>r.studentId===u.studentId),
@@ -66,7 +81,7 @@ function scopedDemo(db:Database,u:User):Database {
 }
 function App() {
  const [user,setUser]=useState<User|null>(null), [demo,setDemo]=useState(false), [ready,setReady]=useState(false), [dataReady,setDataReady]=useState(false);
- const [db,setDb]=useState<Database>(()=>({students:[],teachers:[],classes:[],attendance:[],grades:[],fees:[],lessons:[],announcements:[]})), [page,setPage]=useState<Page>(pageFromPath);
+ const [db,setDb]=useState<Database>(()=>({students:[],teachers:[],classes:[],attendance:[],grades:[],fees:[],feeStructures:[],feeCategories:[],lessons:[],announcements:[]})), [page,setPage]=useState<Page>(pageFromPath);
  const [menu,setMenu]=useState(false), [search,setSearch]=useState(''), [error,setError]=useState('');
  const [editing,setEditing]=useState<{entity:Entity;row?:Row;defaults?:Record<string,string>}|null>(null), [deleting,setDeleting]=useState<{entity:Entity;row:Row}|null>(null);
  const [accounts,setAccounts]=useState<Account[]>([]), [accountOpen,setAccountOpen]=useState(false);
@@ -158,6 +173,48 @@ function App() {
   } else {await api('/attendance/batch','POST',{date,marks});setDb(await api<Database>('/data'));}
   setRegisterOpen(false);
  }
+ async function saveFeeStructure(values:Record<string,string>,id?:string) {
+  if(demo) {
+   const full=readDemo();
+   if(id&&full.fees.some(f=>f.structureId===id)) {
+    const current=full.feeStructures.find(f=>f.id===id);
+    if(!current||['classId','academicYear','description','amount','date'].some(k=>current[k]!==values[k])) throw new Error('Only the category can be changed for an item with student records.');
+   }
+   const row={...values,id:id||crypto.randomUUID()};
+   const next={...full,feeStructures:id?full.feeStructures.map(f=>f.id===id?row:f):[...full.feeStructures,row]};
+   setDb(scopedDemo(next,user!));localStorage.setItem('campusly-data-v1',JSON.stringify(next));
+  } else {
+   await api('/fee-structures'+(id?'/'+id:''),id?'PUT':'POST',values);
+   setDb(await api<Database>('/data'));
+  }
+ }
+ async function removeFeeStructure(id:string) {
+  if(demo) {
+   const full=readDemo();
+   if(full.fees.some(f=>f.structureId===id)) throw new Error('This fee item has student records and cannot be deleted.');
+   const next={...full,feeStructures:full.feeStructures.filter(f=>f.id!==id)};
+   setDb(scopedDemo(next,user!));localStorage.setItem('campusly-data-v1',JSON.stringify(next));
+  } else {await api('/fee-structures/'+id,'DELETE');setDb(await api<Database>('/data'));}
+ }
+ async function saveFeeCategory(name:string,id?:string) {
+  if(demo) {
+   const full=readDemo();
+   if(full.feeCategories.some(c=>c.id!==id&&c.name.toLowerCase()===name.toLowerCase())) throw new Error('This category already exists.');
+   const row={id:id||crypto.randomUUID(),name};
+   const next={...full,feeCategories:id?full.feeCategories.map(c=>c.id===id?row:c):[...full.feeCategories,row]};
+   setDb(scopedDemo(next,user!));localStorage.setItem('campusly-data-v1',JSON.stringify(next));
+  } else {
+   await api('/fee-categories'+(id?'/'+id:''),id?'PUT':'POST',{name});setDb(await api<Database>('/data'));
+  }
+ }
+ async function removeFeeCategory(id:string) {
+  if(demo) {
+   const full=readDemo();
+   if(defaultFeeCategories.some(c=>c.id===id)||full.feeStructures.some(f=>f.categoryId===id)) throw new Error('This category cannot be deleted.');
+   const next={...full,feeCategories:full.feeCategories.filter(c=>c.id!==id)};
+   setDb(scopedDemo(next,user!));localStorage.setItem('campusly-data-v1',JSON.stringify(next));
+  } else {await api('/fee-categories/'+id,'DELETE');setDb(await api<Database>('/data'));}
+ }
  if(!ready) return <div className="loading"><BrandMark/> Loading Campusly…</div>;
  if(!user) return <Login onLogin={u=>{sessionStorage.removeItem('campusly-demo-role');setUser(u);setDemo(false);}} onDemo={enterDemo}/>;
  const pages=user.role==='admin'?adminPages:user.role==='teacher'?teacherPages:portalPages;
@@ -197,6 +254,11 @@ function App() {
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>Attendance</h1><p>{user.role==='admin'||user.role==='teacher'?'Manage class attendance records.':'View your attendance records.'}</p></div>
       {(user.role==='admin'||user.role==='teacher')&&<div className="heading-actions"><button className="secondary" onClick={()=>setRegisterOpen(true)}><CalendarCheck size={18}/> Class register</button><button className="primary" onClick={()=>setEditing({entity:'attendance'})}><Plus size={18}/> Add attendance record</button></div>}</div>
      {dataReady?<AttendanceList db={db} admin={user.role==='admin'||user.role==='teacher'} edit={row=>setEditing({entity:'attendance',row})} remove={row=>setDeleting({entity:'attendance',row})}/>:<div className="panel muted">Loading attendance…</div>}
+    </>:page==='fees'?<>
+     {dataReady?<FeeReport db={db} user={user} saveStructure={saveFeeStructure} removeStructure={removeFeeStructure}
+      saveFee={(v,id)=>saveRecord('fees',v,id)} saveCategory={saveFeeCategory} removeCategory={removeFeeCategory}/>:<div className="panel muted">Loading fees…</div>}
+    </>:page==='lessons'?<>
+     {dataReady?<Timetable db={db} user={user} save={(v,id)=>saveRecord('lessons',v,id)} remove={row=>setDeleting({entity:'lessons',row})}/>:<div className="panel muted">Loading timetable…</div>}
     </>:page==='grades'?<>
      {dataReady?<GradeReport db={db} user={user} add={defaults=>setEditing({entity:'grades',defaults})}
       edit={row=>setEditing({entity:'grades',row})} remove={row=>setDeleting({entity:'grades',row})}/>:<div className="panel muted">Loading grades…</div>}
@@ -253,10 +315,12 @@ function RecordModal({entity,row,defaults,db,close,save}:{entity:Entity;row?:Row
  async function submit(e:FormEvent) {e.preventDefault();setBusy(true);try {await save(entity,values,row?.id);} catch(e) {setError((e as Error).message);} finally {setBusy(false);} }
  return <Modal title={(row?'Edit ':'Add ')+singular(entity)} close={close}><form className="record-form" onSubmit={submit}>
   {fields[entity].map(f=><label key={f.key}>{f.label}
-   {f.ref||f.options?<select required value={values[f.key]} onChange={e=>change(f.key,e.target.value)}><option value="">Select {f.label.toLowerCase()}</option>
+   {f.key==='academicYear'?<select required value={values[f.key]} onChange={e=>change(f.key,e.target.value)}>
+    {academicYearOptions([values[f.key],...db.grades.map(g=>g.academicYear)]).map(y=><option key={y} value={y}>{y}</option>)}</select>:
+    f.ref||f.options?<select required value={values[f.key]} onChange={e=>change(f.key,e.target.value)}><option value="">Select {f.label.toLowerCase()}</option>
     {f.ref?(entity==='grades'&&f.key==='studentId'&&values.classId?db.students.filter(s=>s.classId===values.classId||s.id===values.studentId):db[f.ref]).map(r=><option key={r.id} value={r.id}>{f.ref==='classes'?className(db,r.id):r.name}</option>):f.options?.map(o=><option key={o}>{o}</option>)}</select>:
     f.type==='textarea'?<textarea required value={values[f.key]} onChange={e=>setValues({...values,[f.key]:e.target.value})}/>:
-    <input required type={f.type||'text'} min={f.type==='number'?0:undefined} step={f.type==='number'?'any':undefined} placeholder={f.key==='academicYear'?'2026-2027':undefined} value={values[f.key]} onChange={e=>change(f.key,e.target.value)}/>}
+    <input required type={f.type||'text'} min={f.type==='number'?0:undefined} step={f.type==='number'?'any':undefined} value={values[f.key]} onChange={e=>change(f.key,e.target.value)}/>}
   </label>)}
   {error&&<div className="error">{error}</div>}<div className="modal-actions"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={busy}><Check size={17}/> Save record</button></div>
  </form></Modal>;
