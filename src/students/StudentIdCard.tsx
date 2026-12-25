@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Printer, X } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 import type { Database, Row } from '../../shared/model';
 import { api } from '../api';
 import { initials } from '../Dashboard';
@@ -27,12 +27,6 @@ export function StudentIdCard({ student, db, close, onGenerated }: { student: Ro
   } catch (e) {
    setError((e as Error).message || 'Could not generate ID card PDF.');
   } finally { setBusy(false); }
- }
-
- async function handlePrint() {
-  await api(`/students/${student.id}/id-card-log`, 'POST').catch(() => {});
-  onGenerated?.();
-  window.print();
  }
 
  return (
@@ -68,7 +62,7 @@ export function StudentIdCard({ student, db, close, onGenerated }: { student: Ro
      </div>
 
      <div className="id-card id-card-back">
-      <div className="id-card-top secondary"><strong>GUARDIAN &amp; EMERGENCY DETAILS</strong></div>
+      <div className="id-card-top"><strong>OAKRIDGE ACADEMY</strong><span>GUARDIAN &amp; EMERGENCY DETAILS</span></div>
       <div className="id-card-back-body">
        <div><b>Parent:</b><span>{student.fatherName || student.motherName || student.guardianName || '—'}</span></div>
        <div><b>Phone:</b><span>{student.fatherPhone || student.motherPhone || student.guardianPhone || student.phone || '—'}</span></div>
@@ -91,7 +85,6 @@ export function StudentIdCard({ student, db, close, onGenerated }: { student: Ro
     {error && <div className="error no-print" role="alert">{error}</div>}
     <div className="modal-actions no-print">
      <button type="button" className="secondary" onClick={close}>Close</button>
-     <button type="button" className="secondary" onClick={() => void handlePrint()}><Printer size={16} /> Print</button>
      <button type="button" className="primary" disabled={busy} onClick={() => void handleDownload()}>
       <Download size={16} /> {busy ? 'Generating…' : 'Download PDF'}
      </button>

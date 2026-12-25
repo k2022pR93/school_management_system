@@ -48,13 +48,15 @@ export function StudentProfileModal({
  db,
  close,
  onEdit,
- onChanged
+ onChanged,
+ page = false
 }: {
  studentId: string;
  db: Database;
  close: () => void;
  onEdit: (student: Row) => void;
  onChanged: () => Promise<void>;
+ page?: boolean;
 }) {
  const [tab, setTab] = useState<ProfileTab>('overview');
  const [student, setStudent] = useState<Row | null>(null);
@@ -104,10 +106,11 @@ export function StudentProfileModal({
  useEffect(() => { void load(); }, [load]);
 
  useEffect(() => {
+  if (page) return;
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !showIdCard) close(); };
   window.addEventListener('keydown', onKey);
   return () => window.removeEventListener('keydown', onKey);
- }, [close, showIdCard]);
+ }, [close, showIdCard, page]);
 
  async function uploadDocument(e: FormEvent) {
   e.preventDefault();
@@ -185,8 +188,8 @@ export function StudentProfileModal({
 
  return (
   <>
-   <div className="modal-overlay" onMouseDown={close}>
-    <section className="modal stu-profile-modal" role="dialog" aria-modal="true" aria-label="Student profile" onMouseDown={e => e.stopPropagation()}>
+   <div className={page ? 'student-profile-page' : 'modal-overlay'} onMouseDown={page ? undefined : close}>
+    <section className={page ? 'panel stu-profile-page' : 'modal stu-profile-modal'} role={page ? undefined : 'dialog'} aria-modal={page ? undefined : true} aria-label="Student profile" onMouseDown={e => e.stopPropagation()}>
      <div className="modal-heading">
       <div className="stu-profile-head">
        {photoUrl ? <img className="stu-profile-photo" src={photoUrl} alt={student?.name || 'Student'} /> : <span className="avatar a0 stu-profile-avatar">{student ? initials(student.name) : 'ST'}</span>}

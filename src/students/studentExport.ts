@@ -229,15 +229,18 @@ export async function downloadStudentIdCardPdf(student: Row, db: Database) {
  pdf.setDrawColor(190, 205, 193);
  pdf.setFillColor(255, 255, 255);
  pdf.roundedRect(bx, cy, cardW, cardH, 3, 3, 'FD');
- pdf.setFillColor(40, 93, 73);
- pdf.roundedRect(bx, cy, cardW, 9, 3, 3, 'F');
- pdf.rect(bx, cy + 5, cardW, 4, 'F');
+ pdf.setFillColor(23, 62, 53);
+ pdf.roundedRect(bx, cy, cardW, 13.5, 3, 3, 'F');
+ pdf.rect(bx, cy + 7, cardW, 6.5, 'F');
  pdf.setTextColor(255, 255, 255);
  pdf.setFont('helvetica', 'bold');
- pdf.setFontSize(7.5);
- pdf.text('GUARDIAN & EMERGENCY DETAILS', bx + 5, cy + 6);
+ pdf.setFontSize(10.5);
+ pdf.text('OAKRIDGE ACADEMY', bx + 5, cy + 6.5);
+ pdf.setFont('helvetica', 'normal');
+ pdf.setFontSize(6.5);
+ pdf.text('GUARDIAN & EMERGENCY DETAILS', bx + 5, cy + 11);
 
- let by = cy + 14.5;
+ let by = cy + 18;
  for (const [k, v] of [
   ['Parent:', student.fatherName || student.motherName || student.guardianName || '—'],
   ['Contact:', student.fatherPhone || student.motherPhone || student.guardianPhone || student.phone || '—'],
@@ -251,8 +254,9 @@ export async function downloadStudentIdCardPdf(student: Row, db: Database) {
   pdf.setFont('helvetica', 'normal');
   pdf.setTextColor(32, 52, 45);
   const vLines = pdf.splitTextToSize(v, cardW - 25) as string[];
-  pdf.text(vLines.slice(0, 2), bx + 21, by);
-  by += Math.max(5.5, vLines.slice(0, 2).length * 3.8 + 1.5);
+  const lines=vLines.slice(0,k==='Address:'?2:1);
+  pdf.text(lines, bx + 21, by);
+  by += lines.length===2?7:4.8;
  }
 
  if (student.allergies || student.medicalConditions) {
