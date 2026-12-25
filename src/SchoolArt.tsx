@@ -32,3 +32,16 @@ export function SchoolArt() {
 export function BrandMark() {
  return <span className="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 8.5 16 4l11 4.5v12L16 26 5 20.5z" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"/><path d="M16 9v17M5 9l11 5 11-5" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"/></svg></span>;
 }
+export function SchoolEmblem() {
+ return <svg className="school-emblem" viewBox="0 0 72 80" role="img" aria-label="Oakridge Academy school emblem">
+  <path d="M36 3 66 13v27c0 17-13 28-30 37C19 68 6 57 6 40V13z" fill="#214e3e" stroke="#b99a58" strokeWidth="3"/>
+  <path d="M36 9 60 17v22c0 14-10 24-24 32-14-8-24-18-24-32V17z" fill="none" stroke="#d8c28d" strokeWidth="1.2"/>
+  <path d="m20 33 16-13 16 13z" fill="#e7cc91"/>
+  <path d="M23 34h26v18H23z" fill="#f2dfb2"/>
+  <path d="M32 52V40a4 4 0 0 1 8 0v12z" fill="#214e3e"/>
+  <path d="M26 38h4v6h-4zm16 0h4v6h-4z" fill="#527b68"/>
+  <path d="M20 52h32v3H20z" fill="#e7cc91"/>
+  <path d="M25 59q6-3 11 1 5-4 11-1v5q-6-2-11 1-5-3-11-1z" fill="#e7cc91"/>
+  <path d="M36 60v5" stroke="#214e3e" strokeWidth="1.5"/>
+ </svg>;
+}

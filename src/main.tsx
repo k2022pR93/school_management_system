@@ -119,7 +119,6 @@ function App() {
    else api<Account[]>('/accounts').then(setAccounts).catch(e=>setError(e.message));
   }
  },[page,user,demo]);
- function enterDemo(u:User) {sessionStorage.setItem('campusly-demo-role',u.role);setDemo(true);setDb(scopedDemo(readDemo(),u));setDataReady(true);setUser(u);setError('');}
  async function logout() {
   if(!demo) { try {await api('/logout','POST');} catch(e) {setError((e as Error).message);return;} }
   sessionStorage.removeItem('campusly-demo-role');window.history.replaceState(null,'','/');
@@ -238,7 +237,7 @@ function App() {
   } else {await api('/class-subjects/'+id,'DELETE');setDb(await api<Database>('/data'));}
  }
  if(!ready) return <div className="loading"><BrandMark/> Loading Campusly…</div>;
- if(!user) return <Login onLogin={u=>{sessionStorage.removeItem('campusly-demo-role');setUser(u);setDemo(false);}} onDemo={enterDemo}/>;
+ if(!user) return <Login onLogin={u=>{sessionStorage.removeItem('campusly-demo-role');setUser(u);setDemo(false);}}/>;
  const pages=user.role==='admin'?adminPages:user.role==='teacher'?teacherPages:portalPages;
  const rows=page!=='dashboard'&&page!=='accounts'?db[page].filter(r=>Object.values(r).some(v=>v.toLowerCase().includes(search.toLowerCase()))):[];
  return <div className="app-shell">

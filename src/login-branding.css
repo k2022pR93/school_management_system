@@ -1,0 +1,69 @@
+.login-page{
+ background:radial-gradient(ellipse at 90% 8%,#e5eee3 0,transparent 42%),#f5f6ef;
+ color:var(--ink);
+ padding:0 clamp(20px,5vw,80px);
+}
+.login-page .login-header{
+ width:min(1280px,100%);height:76px;margin:0 auto;
+ border-bottom:1px solid #d7e1d5;
+}
+.login-page .brand{font-family:Manrope,'DM Sans',Arial,sans-serif;font-size:23px;letter-spacing:-1px;font-weight:800}
+.login-page .header-note{
+ background:#e8f0e4;border:1px solid #d5e2d2;border-radius:999px;padding:8px 13px;
+ font-size:12px;color:#385746;
+}
+.login-page .live-dot{box-shadow:none}
+.login-page .login-layout{
+ width:min(1160px,100%);grid-template-columns:1fr 1fr;gap:clamp(32px,5vw,80px);
+ padding:clamp(24px,5vh,60px) 0;align-items:center;
+}
+.login-page .welcome-panel{
+ min-height:510px;border-radius:26px;
+ background:linear-gradient(155deg,#315d4a,#173e35 78%);
+ box-shadow:0 16px 36px #23453720;
+}
+.login-page .welcome-copy{padding:clamp(25px,4vw,48px) clamp(24px,3.5vw,42px) 0}
+.login-page .welcome-copy h1{
+ font-size:clamp(36px,4.2vw,60px);line-height:1.08;letter-spacing:-2.8px;margin:18px 0 14px;
+}
+.login-page .welcome-copy p{font-size:15px;line-height:1.55;max-width:360px;color:#d7e5d8}
+.login-page .welcome-panel>.school-art{
+ position:static;display:block;width:100%;min-height:0;margin-top:auto;opacity:1;
+}
+.login-page .welcome-footer{display:flex;padding:15px 24px}
+.login-page .login-card{
+ width:100%;max-width:490px;justify-self:center;
+ padding:clamp(20px,3vw,36px);border:1px solid #dbe4d8;border-radius:22px;
+ background:#fff;box-shadow:0 12px 34px #2547340c;
+}
+.login-page .school-emblem-wrap{display:flex;flex-direction:column;align-items:center;gap:5px}
+.login-page .school-emblem-wrap span{font-family:Manrope,'DM Sans',Arial,sans-serif;font-size:20px;font-weight:800;letter-spacing:-.7px;color:var(--deep)}
+.login-page .school-emblem{width:64px;height:72px;display:block}
+.login-page .portal-options{gap:7px;margin:22px 0}
+.login-page .portal-option{min-height:68px;border-radius:11px;font-size:12px}
+.login-page .login-form{gap:15px}
+.login-page .sign-in{min-height:44px;border-radius:11px}
+.login-page .login-footer{
+ width:min(1280px,100%);margin:0 auto;min-height:55px;border-top:1px solid #d7e1d5;
+ color:var(--muted);font-size:12px;
+}
+@media(max-width:900px){
+ .login-page .login-layout{grid-template-columns:1fr;gap:20px;max-width:560px}
+ .login-page .welcome-panel{min-height:0;max-height:210px}
+ .login-page .welcome-copy{padding:22px;z-index:1}
+ .login-page .welcome-copy h1{font-size:32px;letter-spacing:-1.4px;margin:8px 0}
+ .login-page .welcome-copy p{max-width:63%;font-size:13px;margin:0}
+ .login-page .welcome-panel>.school-art{position:absolute;right:0;bottom:0;width:38%;margin:0}
+ .login-page .welcome-footer{display:none}
+ .login-page .login-card{max-width:none}
+}
+@media(max-width:540px){
+ .login-page .login-header{height:60px}
+ .login-page .header-note{display:none}
+ .login-page .login-layout{padding:16px 0;gap:14px}
+ .login-page .login-card{padding:18px;border-radius:16px}
+ .login-page .welcome-copy{padding:16px}
+ .login-page .welcome-copy h1{font-size:27px}
+ .login-page .portal-option{min-height:60px;font-size:11px}
+ .login-page .login-footer{min-height:42px}
+}
