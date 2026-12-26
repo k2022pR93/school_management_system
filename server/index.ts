@@ -7,6 +7,7 @@ import { cleanupStudentUploads, createStudentExtraRouter, generateAdmissionNo, r
 import { cleanupStaffUploads, createTeacherExtraRouter, generateEmployeeId } from './teachers-extra';
 import { createAcademicRouter } from './academic';
 import { createFeesMgmtRouter } from './fees-mgmt';
+import { createAttendanceMgmtRouter } from './attendance-mgmt';
 import { defaultFeeCategories, entities, fields, type Entity, type Role, type User } from '../shared/model';
 const app = express();
 app.use(apiActivityLogger);
@@ -106,7 +107,7 @@ app.post('/api/attendance/batch',auth,wrap(async(req,res)=>{
  const {date,marks}=req.body || {};
  if(req.user?.role!=='admin' && (req.user?.role!=='teacher'||!req.user.teacherId)) return res.status(403).json({error:'Class access required.'});
  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Array.isArray(marks)||!marks.length||marks.length>2000||
-  marks.some(m=>!m||typeof m.studentId!=='string'||!['Present','Absent','Late'].includes(m.status))||
+  marks.some(m=>!m||typeof m.studentId!=='string'||!['Present','Absent','Late','Half Day'].includes(m.status))||
   new Set(marks.map(m=>m.studentId)).size!==marks.length) return res.status(400).json({error:'Invalid attendance marks.'});
  if(req.user?.role==='teacher') {
   const ids=await teacherStudentIds(req.user.teacherId!);
@@ -321,6 +322,7 @@ app.use('/api/students', createStudentExtraRouter(auth, admin));
 app.use('/api/teachers', createTeacherExtraRouter(auth, admin));
 app.use('/api/academic', createAcademicRouter(auth, admin));
 app.use('/api/fees-mgmt', createFeesMgmtRouter(auth, admin));
+app.use('/api/attendance-mgmt', createAttendanceMgmtRouter(auth, admin));
 app.use('/api',(_req,res)=>res.status(404).json({error:'Endpoint not found.'}));
 app.use(express.static(resolve('dist')));
 app.get('*',(_req,res)=>res.sendFile(resolve('dist/index.html')));

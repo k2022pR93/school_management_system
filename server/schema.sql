@@ -524,3 +524,92 @@ CREATE TABLE IF NOT EXISTS fee_refunds (
  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS fee_refunds_date_idx ON fee_refunds ("refundDate" DESC);
+CREATE TABLE IF NOT EXISTS attendance_settings (
+ id text PRIMARY KEY,
+ "lowAttendanceThreshold" numeric(5,2) NOT NULL DEFAULT 75,
+ "lateCutoffTime" text NOT NULL DEFAULT '09:15',
+ "halfDayWeight" numeric(4,2) NOT NULL DEFAULT 0.5,
+ "lateCountsPresent" boolean NOT NULL DEFAULT true,
+ "updatedAt" timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO attendance_settings (id) VALUES ('default') ON CONFLICT (id) DO NOTHING;
+CREATE TABLE IF NOT EXISTS attendance_corrections (
+ id text PRIMARY KEY,
+ "targetType" text NOT NULL CHECK ("targetType" IN ('student','staff')),
+ "personId" text NOT NULL,
+ date text NOT NULL,
+ "originalStatus" text NOT NULL DEFAULT '',
+ "requestedStatus" text NOT NULL,
+ reason text NOT NULL,
+ status text NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Approved','Rejected')),
+ "requestedBy" text NOT NULL DEFAULT '',
+ "reviewedBy" text NOT NULL DEFAULT '',
+ "reviewNote" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now(),
+ "reviewedAt" text NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS att_corr_status_idx ON attendance_corrections (status, "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS sms_notifications (
+ id text PRIMARY KEY,
+ "studentId" text REFERENCES students(id) ON DELETE SET NULL,
+ "recipientName" text NOT NULL DEFAULT '',
+ phone text NOT NULL DEFAULT '',
+ category text NOT NULL CHECK (category IN ('Low Attendance','Absent Alert','General')),
+ message text NOT NULL,
+ provider text NOT NULL DEFAULT 'Simulated (Log)',
+ status text NOT NULL DEFAULT 'Sent' CHECK (status IN ('Sent','Queued','Failed')),
+ "sentBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS sms_notif_created_idx ON sms_notifications ("createdAt" DESC);
+CREATE TABLE IF NOT EXISTS biometric_devices (
+ id text PRIMARY KEY,
+ name text NOT NULL,
+ "deviceCode" text NOT NULL UNIQUE,
+ location text NOT NULL DEFAULT '',
+ "targetType" text NOT NULL DEFAULT 'both' CHECK ("targetType" IN ('student','staff','both')),
+ "apiKeyHash" text NOT NULL,
+ "apiKeyPreview" text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Inactive')),
+ "lastSyncAt" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS biometric_logs (
+ id text PRIMARY KEY,
+ "deviceId" text REFERENCES biometric_devices(id) ON DELETE SET NULL,
+ "deviceCode" text NOT NULL DEFAULT '',
+ "personCode" text NOT NULL,
+ "userType" text NOT NULL DEFAULT 'unknown' CHECK ("userType" IN ('student','staff','unknown')),
+ "personId" text,
+ direction text NOT NULL DEFAULT 'IN' CHECK (direction IN ('IN','OUT')),
+ "punchedAt" text NOT NULL,
+ "attendanceDate" text NOT NULL,
+ "markedStatus" text NOT NULL DEFAULT '',
+ "matchStatus" text NOT NULL CHECK ("matchStatus" IN ('Processed','Unmatched')),
+ note text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS bio_logs_date_idx ON biometric_logs ("attendanceDate" DESC, "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS qr_sessions (
+ id text PRIMARY KEY,
+ token text NOT NULL UNIQUE,
+ "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+ date text NOT NULL,
+ "expiresAt" text NOT NULL,
+ "createdBy" text NOT NULL DEFAULT '',
+ active boolean NOT NULL DEFAULT true,
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS qr_attendance_logs (
+ id text PRIMARY KEY,
+ "sessionId" text REFERENCES qr_sessions(id) ON DELETE SET NULL,
+ "userType" text NOT NULL CHECK ("userType" IN ('student','staff')),
+ "personId" text NOT NULL,
+ code text NOT NULL,
+ "attendanceDate" text NOT NULL,
+ "markedStatus" text NOT NULL,
+ "scannedBy" text NOT NULL DEFAULT '',
+ source text NOT NULL DEFAULT 'QR Scanner',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS qr_logs_date_idx ON qr_attendance_logs ("attendanceDate" DESC, "createdAt" DESC);

@@ -29,7 +29,7 @@ export const knownApiFiles = [
 ];
 
 const ENTRY_DELIMITER = '================================================================================';
-const SENSITIVE_KEY = /password|token|secret|cookie|authorization|set-cookie/i;
+const SENSITIVE_KEY = /password|token|secret|cookie|authorization|set-cookie|api[-_]?key|device[-_]?key/i;
 const FILE_DATA_KEY = /contentBase64|dataUrl|fileData/i;
 const MAX_JSON_BYTES = 64 * 1024;
 
@@ -40,6 +40,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/login' || clean === '/api/logout' || clean === '/api/me') return 'auth.ts';
   if (clean === '/api/data') return 'data.ts';
   if (clean === '/api/attendance/batch') return 'attendance.ts';
+  if (clean === '/api/attendance-mgmt' || clean.startsWith('/api/attendance-mgmt/')) return 'attendance.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -129,6 +130,23 @@ function resolveApiEvent(method: string, path: string): string {
   if (clean === '/api/fees-mgmt/reports/pending') return 'FEE_PENDING_REPORT';
   if (clean === '/api/fees-mgmt/reports/defaulters') return 'FEE_DEFAULTER_REPORT';
   if (clean === '/api/fees-mgmt/reports/daily-collection') return 'FEE_DAILY_COLLECTION_REPORT';
+
+  // Attendance Management events
+  if (clean === '/api/attendance-mgmt/settings') return `ATTENDANCE_SETTINGS_${m}`;
+  if (clean === '/api/attendance-mgmt/bulk') return 'ATTENDANCE_BULK_SAVE';
+  if (/^\/api\/attendance-mgmt\/corrections\/[^/]+\/decision$/.test(clean)) return 'ATTENDANCE_CORRECTION_DECISION';
+  if (clean.startsWith('/api/attendance-mgmt/corrections')) return `ATTENDANCE_CORRECTION_${m}`;
+  if (clean === '/api/attendance-mgmt/reports/monthly-students') return 'ATTENDANCE_MONTHLY_STUDENTS_REPORT';
+  if (clean === '/api/attendance-mgmt/reports/monthly-staff') return 'ATTENDANCE_MONTHLY_STAFF_REPORT';
+  if (clean === '/api/attendance-mgmt/alerts') return 'ATTENDANCE_LOW_ALERTS_VIEW';
+  if (clean === '/api/attendance-mgmt/sms/send') return 'ATTENDANCE_PARENT_SMS_SEND';
+  if (clean.startsWith('/api/attendance-mgmt/sms')) return `ATTENDANCE_SMS_${m}`;
+  if (clean === '/api/attendance-mgmt/biometric/punch') return 'BIOMETRIC_ATTENDANCE_PUNCH';
+  if (clean.startsWith('/api/attendance-mgmt/biometric/devices')) return `BIOMETRIC_DEVICE_${m}`;
+  if (clean.startsWith('/api/attendance-mgmt/biometric/logs')) return 'BIOMETRIC_LOGS_VIEW';
+  if (clean === '/api/attendance-mgmt/qr/scan') return 'QR_ATTENDANCE_SCAN';
+  if (clean.startsWith('/api/attendance-mgmt/qr/sessions')) return `QR_SESSION_${m}`;
+  if (clean.startsWith('/api/attendance-mgmt/qr/logs')) return 'QR_LOGS_VIEW';
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {

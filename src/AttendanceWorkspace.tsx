@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { CalendarDays, ClipboardCheck, History, Pencil, Trash2 } from 'lucide-react';
 import { academicYear, academicYearOptions, dateKey, type Database, type Row } from '../shared/model';
+import { computeAttendanceStats, STUDENT_ATTENDANCE_STATUSES } from '../shared/attendance';
 import { className, displayDate } from './Dashboard';
 import { StudentPicker } from './StudentPicker';
 import './attendance-workspace.css';
@@ -58,10 +59,12 @@ function DailyRegister({db,save,showStudent}:{db:Database;save:Props['save'];sho
    </div>
    {!classId?<div className="empty">Select a class to load its students.</div>:<>
     <div className="attendance-toolbar"><div><b>Student register</b><small>{marked} of {students.length} marked</small></div>
-     <button type="button" className="secondary" disabled={!students.length||busy} onClick={()=>{setDraft(Object.fromEntries(students.map(s=>[s.id,'Present'])));setMessage('');}}>Mark all present</button></div>
+     <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+      {STUDENT_ATTENDANCE_STATUSES.map(st=><button key={st} type="button" className="secondary" disabled={!students.length||busy} onClick={()=>{setDraft(Object.fromEntries(students.map(s=>[s.id,st])));setMessage('');}}>{st==='Present'?'Mark all present':'All '+st}</button>)}
+     </div></div>
     <div className="table-scroll"><table><thead><tr><th>Student</th><th>Attendance</th><th>History</th></tr></thead>
      <tbody>{students.map(s=><tr key={s.id}><td><b>{s.name}</b></td><td><select aria-label={'Attendance for '+s.name} value={status(s.id)} onChange={e=>{setDraft(d=>({...d,[s.id]:e.target.value}));setMessage('');}}>
-      <option value="" disabled={saved.has(s.id)}>Select status</option>{['Present','Absent','Late'].map(v=><option key={v}>{v}</option>)}</select></td>
+      <option value="" disabled={saved.has(s.id)}>Select status</option>{STUDENT_ATTENDANCE_STATUSES.map(v=><option key={v}>{v}</option>)}</select></td>
       <td><button type="button" className="clear-filters" onClick={()=>showStudent(s.id,date.slice(0,7))}><History size={15}/> View history</button></td></tr>)}</tbody></table>
      {!students.length&&<div className="empty">No active students in this class.</div>}</div>
     <div className="attendance-footer"><span className="muted">Unmarked students will be left unchanged.</span><button className="primary" disabled={busy||!marked||!date}>{busy?'Saving…':'Save attendance'}</button></div>
@@ -87,6 +90,8 @@ function StudentHistory({db,studentId,setStudentId,initialMonth,canMark,edit,rem
  const records=db.attendance.filter(a=>a.studentId===studentId&&academicYear(a.date)===year)
   .sort((a,b)=>b.date.localeCompare(a.date));
  const monthlyRecords=records.filter(r=>r.date.startsWith(month));
+ const monthStats=computeAttendanceStats(monthlyRecords.map(r=>r.status));
+ const yearStats=computeAttendanceStats(records.map(r=>r.status));
  return <section className="panel table-panel attendance-panel">
   <div className="attendance-filters">
    <label>Academic year<select value={year} onChange={e=>{const y=e.target.value;setYear(y);setMonth(y===academicYear()?dateKey().slice(0,7):y.slice(0,4)+'-07');setClassId('');setStudentId('');}}>
@@ -99,12 +104,18 @@ function StudentHistory({db,studentId,setStudentId,initialMonth,canMark,edit,rem
    </select></label>
   </div>
   {!selected?<div className="empty">Select a year, class and student to view monthly attendance.</div>:<>
-   <div className="attendance-toolbar"><div><b>{selected.name}</b><small>{className(db,selected.classId)} ? {year}</small></div><CalendarDays size={20}/></div>
+   <div className="attendance-toolbar"><div><b>{selected.name}</b><small>{className(db,selected.classId)} · {year} · Year attendance: {yearStats.percentage}%</small></div><CalendarDays size={20}/></div>
    <section className="attendance-month">
      <div className="attendance-toolbar"><div><b>{new Date(month+'-01T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})}</b><small>{monthlyRecords.length} recorded days</small></div></div>
-     <div className="attendance-summary">{['Present','Absent','Late'].map(status=><div key={status}><small>{status}</small><b>{monthlyRecords.filter(r=>r.status===status).length}</b></div>)}</div>
+     <div className="attendance-summary">
+      <div><small>Present</small><b>{monthStats.present}</b></div>
+      <div><small>Absent</small><b>{monthStats.absent}</b></div>
+      <div><small>Late</small><b>{monthStats.late}</b></div>
+      <div><small>Half Day</small><b>{monthStats.halfDay}</b></div>
+      <div className={monthStats.total>0&&monthStats.percentage<75?'low-pct':''}><small>Attendance %</small><b>{monthStats.total?monthStats.percentage+'%':'—'}</b></div>
+     </div>
      <div className="table-scroll"><table><thead><tr><th>Date</th><th>Day</th><th>Status</th>{canMark&&<th>Actions</th>}</tr></thead><tbody>
-      {monthlyRecords.map(r=><tr key={r.id}><td>{displayDate(r.date)}</td><td>{new Date(r.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'})}</td><td><span className={'badge '+r.status.toLowerCase()}>{r.status}</span></td>
+      {monthlyRecords.map(r=><tr key={r.id}><td>{displayDate(r.date)}</td><td>{new Date(r.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'})}</td><td><span className={'badge '+r.status.toLowerCase().replace(/\s+/g,'-')}>{r.status}</span></td>
        {canMark&&<td><div className="actions"><button className="icon-button" aria-label={'Edit attendance for '+r.date} onClick={()=>edit(r)}><Pencil size={16}/></button>
         <button className="icon-button danger" aria-label={'Delete attendance for '+r.date} onClick={()=>remove(r)}><Trash2 size={16}/></button></div></td>}</tr>)}
      </tbody></table>{!monthlyRecords.length&&<div className="empty">No attendance records for this month.</div>}</div>

@@ -8,8 +8,14 @@
 .attendance-toolbar,.attendance-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;flex-wrap:wrap}
 .attendance-toolbar small{display:block;color:var(--muted);margin-top:4px}
 .attendance-footer{border-top:1px solid var(--line);font-size:13px}
-.attendance-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 20px 18px}
+.attendance-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;padding:0 20px 18px}
 .attendance-summary div{background:#e8f0e6;border-radius:10px;padding:12px}
+.attendance-summary div.low-pct{background:#fdeceb;color:#912018}
+.badge.half-day,.badge.half{background:#fef3c7;color:#92400e}
+.badge.on-leave{background:#e0e7ff;color:#3730a3}
+.badge.processed,.badge.approved,.badge.sent{background:#dcfce7;color:#166534}
+.badge.unmatched,.badge.rejected,.badge.failed{background:#fee2e2;color:#991b1b}
+.badge.queued{background:#fef3c7;color:#92400e}
 .attendance-summary small,.attendance-summary b{display:block}
 .attendance-summary b{font-size:22px;margin-top:4px}
 .attendance-message{color:var(--green);padding:12px 20px;font-weight:600}
