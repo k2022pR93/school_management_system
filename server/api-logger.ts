@@ -30,6 +30,7 @@ export const knownApiFiles = [
   'library.ts',
   'materials.ts',
   'portal.ts',
+  'reports.ts',
   'students.ts',
   'teacher-portal.ts',
   'teachers.ts',
@@ -60,6 +61,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/communications' || clean.startsWith('/api/communications/')) return 'communications.ts';
   if (clean === '/api/admissions' || clean.startsWith('/api/admissions/')) return 'admissions.ts';
   if (clean === '/api/inventory' || clean.startsWith('/api/inventory/')) return 'inventory.ts';
+  if (clean === '/api/reports' || clean.startsWith('/api/reports/')) return 'reports.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -258,6 +260,9 @@ function resolveApiEvent(method: string, path: string): string {
   if (/^\/api\/inventory\/purchase-orders\/[^/]+\/receive$/.test(clean)) return 'INVENTORY_PO_RECEIVE';
   if (clean.startsWith('/api/inventory/purchase-orders')) return `INVENTORY_PO_${m}`;
   if (clean === '/api/inventory/reports') return 'INVENTORY_REPORTS_VIEW';
+
+  // Reports & Analytics events
+  if (clean === '/api/reports/summary') return 'ANALYTICS_REPORTS_SUMMARY_VIEW';
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {
