@@ -10,6 +10,7 @@ export const LOG_FILE_PATH = resolve('logs', LOG_FILE_NAME);
 
 export const knownApiFiles = [
   'accounts.ts',
+  'academic.ts',
   'announcements.ts',
   'api-logs.ts',
   'attendance.ts',
@@ -42,9 +43,11 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
+  if (clean === '/api/fees-mgmt' || clean.startsWith('/api/fees-mgmt/')) return 'fees.ts';
   if (clean === '/api/accounts' || clean.startsWith('/api/accounts/')) return 'accounts.ts';
   if (clean === '/api/students' || clean.startsWith('/api/students/')) return 'students.ts';
   if (clean === '/api/teachers' || clean.startsWith('/api/teachers/')) return 'teachers.ts';
+  if (clean === '/api/academic' || clean.startsWith('/api/academic/')) return 'academic.ts';
   if (clean === '/api/logs' || clean.startsWith('/api/logs/')) return 'api-logs.ts';
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {
@@ -52,6 +55,86 @@ export function resolveApiFile(path: string): string {
     return (entities as string[]).includes(entity) ? `${entity}.ts` : 'unmatched.ts';
   }
   return 'unmatched.ts';
+}
+
+function resolveApiEvent(method: string, path: string): string {
+  const clean = path.split('?')[0].replace(/\/+$/, '');
+  const m = method.toUpperCase();
+  if (clean === '/api/login') return 'AUTH_LOGIN';
+  if (clean === '/api/logout') return 'AUTH_LOGOUT';
+  if (clean === '/api/me') return 'AUTH_SESSION_CHECK';
+  if (clean === '/api/data') return 'DATA_LOAD';
+  if (clean === '/api/attendance/batch') return 'ATTENDANCE_BATCH_SAVE';
+  if (clean.startsWith('/api/class-subjects')) return `CLASS_SUBJECT_${m}`;
+  if (clean.startsWith('/api/fee-structures')) return `FEE_STRUCTURE_${m}`;
+  if (clean.startsWith('/api/fee-categories')) return `FEE_CATEGORY_${m}`;
+  if (clean.startsWith('/api/accounts')) return `ACCOUNT_${m}`;
+  if (clean.startsWith('/api/logs')) return `API_LOG_${m}`;
+
+  // Students events
+  if (clean === '/api/students/next-admission-no') return 'STUDENT_NEXT_ADMISSION_NO';
+  if (clean === '/api/students/check-duplicate') return 'STUDENT_DUPLICATE_CHECK';
+  if (/^\/api\/students\/[^/]+\/profile$/.test(clean)) return 'STUDENT_PROFILE_VIEW';
+  if (/^\/api\/students\/[^/]+\/decision$/.test(clean)) return 'STUDENT_ADMISSION_DECISION';
+  if (/^\/api\/students\/[^/]+\/fee$/.test(clean)) return 'STUDENT_FEE_UPDATE';
+  if (/^\/api\/students\/[^/]+\/transfer$/.test(clean)) return 'STUDENT_TRANSFER_OR_READMIT';
+  if (/^\/api\/students\/[^/]+\/documents/.test(clean)) return `STUDENT_DOCUMENT_${m}`;
+  if (/^\/api\/students\/[^/]+\/id-card-log$/.test(clean)) return 'STUDENT_ID_CARD_GENERATED';
+  if (clean === '/api/students' || /^\/api\/students\/[^/]+$/.test(clean)) return `STUDENT_${m}`;
+
+  // Teachers & Staff events
+  if (clean === '/api/teachers/next-employee-id') return 'STAFF_NEXT_EMPLOYEE_ID';
+  if (clean === '/api/teachers/attendance/batch') return 'STAFF_ATTENDANCE_BATCH_SAVE';
+  if (clean === '/api/teachers/attendance') return 'STAFF_ATTENDANCE_VIEW';
+  if (/^\/api\/teachers\/leaves\/[^/]+\/decision$/.test(clean)) return 'STAFF_LEAVE_DECISION';
+  if (clean.startsWith('/api/teachers/leaves')) return `STAFF_LEAVE_${m}`;
+  if (clean === '/api/teachers/salaries') return 'STAFF_SALARIES_VIEW';
+  if (/^\/api\/teachers\/[^/]+\/salary$/.test(clean)) return 'STAFF_SALARY_SAVE';
+  if (clean === '/api/teachers/payroll/generate') return 'STAFF_PAYROLL_GENERATE';
+  if (/^\/api\/teachers\/payroll\/[^/]+\/pay$/.test(clean)) return 'STAFF_PAYROLL_MARK_PAID';
+  if (clean.startsWith('/api/teachers/payroll')) return 'STAFF_PAYROLL_VIEW';
+  if (clean === '/api/teachers/performance') return 'TEACHER_PERFORMANCE_VIEW';
+  if (/^\/api\/teachers\/[^/]+\/evaluations/.test(clean)) return `TEACHER_EVALUATION_${m}`;
+  if (/^\/api\/teachers\/[^/]+\/subjects/.test(clean)) return `TEACHER_SUBJECT_ASSIGN_${m}`;
+  if (/^\/api\/teachers\/[^/]+\/classes/.test(clean)) return `TEACHER_CLASS_ASSIGN_${m}`;
+  if (/^\/api\/teachers\/[^/]+\/documents/.test(clean)) return `STAFF_DOCUMENT_${m}`;
+  if (/^\/api\/teachers\/[^/]+\/profile$/.test(clean)) return 'TEACHER_PROFILE_VIEW';
+  if (clean === '/api/teachers' || /^\/api\/teachers\/[^/]+$/.test(clean)) return `TEACHER_${m}`;
+
+  // Academic Management events
+  if (clean.startsWith('/api/academic/years')) return `ACADEMIC_YEAR_${m}`;
+  if (clean.startsWith('/api/academic/sections')) return `ACADEMIC_SECTION_${m}`;
+  if (clean.startsWith('/api/academic/subjects')) return `ACADEMIC_SUBJECT_${m}`;
+  if (clean.startsWith('/api/academic/class-teachers')) return 'ACADEMIC_CLASS_TEACHERS_VIEW';
+  if (clean.startsWith('/api/academic/enrollments')) return `STUDENT_ENROLLMENT_${m}`;
+  if (clean.startsWith('/api/academic/syllabi')) return `SYLLABUS_${m}`;
+  if (clean.startsWith('/api/academic/lesson-plans')) return `LESSON_PLAN_${m}`;
+  if (clean.startsWith('/api/academic/events')) return `ACADEMIC_EVENT_${m}`;
+  if (clean.startsWith('/api/academic/holidays')) return `SCHOOL_HOLIDAY_${m}`;
+  if (clean.startsWith('/api/academic/periods')) return `BELL_PERIOD_${m}`;
+  if (/^\/api\/academic\/substitutes\/[^/]+\/status$/.test(clean)) return 'SUBSTITUTE_STATUS_UPDATE';
+  if (clean.startsWith('/api/academic/substitutes')) return `SUBSTITUTE_TEACHER_${m}`;
+
+  // Fees & Accounts Management events
+  if (clean === '/api/fees-mgmt/assign') return 'FEE_BULK_ASSIGN';
+  if (clean === '/api/fees-mgmt/payments') return `FEE_PAYMENT_${m}`;
+  if (clean === '/api/fees-mgmt/installments/generate') return 'FEE_INSTALLMENT_GENERATE';
+  if (/^\/api\/fees-mgmt\/installments\/[^/]+\/pay$/.test(clean)) return 'FEE_INSTALLMENT_PAY';
+  if (clean.startsWith('/api/fees-mgmt/installments')) return `FEE_INSTALLMENT_${m}`;
+  if (/^\/api\/fees-mgmt\/fines\/[^/]+\/pay$/.test(clean)) return 'FEE_FINE_PAY';
+  if (clean.startsWith('/api/fees-mgmt/fines')) return `FEE_FINE_${m}`;
+  if (clean.startsWith('/api/fees-mgmt/discounts')) return `FEE_DISCOUNT_${m}`;
+  if (/^\/api\/fees-mgmt\/refunds\/[^/]+\/decision$/.test(clean)) return 'FEE_REFUND_DECISION';
+  if (clean.startsWith('/api/fees-mgmt/refunds')) return `FEE_REFUND_${m}`;
+  if (clean === '/api/fees-mgmt/reports/pending') return 'FEE_PENDING_REPORT';
+  if (clean === '/api/fees-mgmt/reports/defaulters') return 'FEE_DEFAULTER_REPORT';
+  if (clean === '/api/fees-mgmt/reports/daily-collection') return 'FEE_DAILY_COLLECTION_REPORT';
+
+  const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
+  if (recordMatch) {
+    return `${recordMatch[1].toUpperCase()}_RECORD_${m}`;
+  }
+  return `UNMATCHED_${m}`;
 }
 
 function redactValue(value: unknown, seen = new WeakSet<object>()): unknown {
@@ -68,8 +151,15 @@ function redactValue(value: unknown, seen = new WeakSet<object>()): unknown {
   return out;
 }
 
-function normalizePayload(value: unknown): unknown {
+function normalizePayload(value: unknown, contentType?: string): unknown {
   if (value === undefined) return null;
+  if (Buffer.isBuffer(value)) {
+    return {
+      _binary: true,
+      bytes: value.length,
+      contentType: contentType || 'application/octet-stream'
+    };
+  }
   let parsed: unknown = value;
   if (typeof value === 'string') {
     try {
@@ -135,6 +225,7 @@ function formatLogEntry(entry: {
   timestamp: string;
   logDate: string;
   apiFile: string;
+  event: string;
   method: string;
   path: string;
   statusCode: number;
@@ -147,7 +238,7 @@ function formatLogEntry(entry: {
   errorDetails: string | null;
 }): string {
   const userLabel = entry.userEmail ? `${entry.userEmail} (${entry.userRole || 'unknown'})` : 'Anonymous';
-  const header = `[${entry.timestamp}] | DATE: ${entry.logDate} | API_FILE: ${entry.apiFile} | METHOD: ${entry.method} | PATH: ${entry.path} | STATUS: ${entry.statusCode} | OUTCOME: ${entry.outcome.toUpperCase()} | DURATION: ${entry.durationMs}ms | USER: ${userLabel}`;
+  const header = `[${entry.timestamp}] | DATE: ${entry.logDate} | API_FILE: ${entry.apiFile} | EVENT: ${entry.event} | METHOD: ${entry.method} | PATH: ${entry.path} | STATUS: ${entry.statusCode} | OUTCOME: ${entry.outcome.toUpperCase()} | DURATION: ${entry.durationMs}ms | USER: ${userLabel}`;
   return [
     ENTRY_DELIMITER,
     header,
@@ -273,7 +364,9 @@ export function apiActivityLogger(req: LoggedRequest, res: Response, next: NextF
     const statusCode = res.statusCode;
     const outcome = statusCode >= 500 ? 'error' : statusCode >= 400 ? 'failed' : 'success';
     const requestJson = buildRequestPayload(req);
-    const responseJson = normalizePayload(capturedResponse);
+    const contentTypeHeader = res.getHeader('Content-Type');
+    const contentType = Array.isArray(contentTypeHeader) ? contentTypeHeader.join(', ') : (contentTypeHeader ? String(contentTypeHeader) : undefined);
+    const responseJson = normalizePayload(capturedResponse, contentType);
     const errorDetails = extractErrorDetails(res, responseJson);
     const user = req.user;
 
@@ -281,6 +374,7 @@ export function apiActivityLogger(req: LoggedRequest, res: Response, next: NextF
       timestamp: now.toISOString(),
       logDate: dateKey(now),
       apiFile,
+      event: resolveApiEvent(req.method, path),
       method: req.method,
       path,
       statusCode,
