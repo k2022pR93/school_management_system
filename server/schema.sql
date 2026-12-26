@@ -1026,3 +1026,45 @@ CREATE TABLE IF NOT EXISTS communication_logs (
  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS comm_logs_created_idx ON communication_logs ("createdAt" DESC);
+CREATE TABLE IF NOT EXISTS admission_enquiries (
+ id text PRIMARY KEY,
+ "enquiryNo" text NOT NULL UNIQUE,
+ "academicYear" text NOT NULL,
+ "studentName" text NOT NULL,
+ "dateOfBirth" text NOT NULL DEFAULT '',
+ gender text NOT NULL DEFAULT '',
+ "classId" text REFERENCES classes(id) ON DELETE SET NULL,
+ "previousSchool" text NOT NULL DEFAULT '',
+ "parentName" text NOT NULL,
+ "parentPhone" text NOT NULL,
+ "parentEmail" text NOT NULL DEFAULT '',
+ address text NOT NULL DEFAULT '',
+ source text NOT NULL DEFAULT 'Walk-in' CHECK (source IN ('Website','Walk-in','Referral','Social Media','Newspaper','Phone','Other')),
+ priority text NOT NULL DEFAULT 'Medium' CHECK (priority IN ('High','Medium','Low')),
+ status text NOT NULL DEFAULT 'New' CHECK (status IN ('New','Contacted','Campus Visit','Applied','Waitlisted','Approved','Rejected','Converted')),
+ "waitlistNo" integer,
+ "docStatus" text NOT NULL DEFAULT 'Pending' CHECK ("docStatus" IN ('Pending','Verified','Incomplete')),
+ "docChecklist" text NOT NULL DEFAULT '[]',
+ "admissionFeeAmount" numeric(10,2) NOT NULL DEFAULT 0,
+ "admissionFeeStatus" text NOT NULL DEFAULT 'Pending' CHECK ("admissionFeeStatus" IN ('Pending','Paid','Waived')),
+ "admissionFeeMode" text NOT NULL DEFAULT '',
+ "admissionFeeReceipt" text NOT NULL DEFAULT '',
+ "admissionFeePaidDate" text NOT NULL DEFAULT '',
+ "convertedStudentId" text REFERENCES students(id) ON DELETE SET NULL,
+ notes text NOT NULL DEFAULT '',
+ "assignedTo" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS adm_enq_status_idx ON admission_enquiries (status, "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS admission_followups (
+ id text PRIMARY KEY,
+ "enquiryId" text NOT NULL REFERENCES admission_enquiries(id) ON DELETE CASCADE,
+ "followUpDate" text NOT NULL,
+ method text NOT NULL DEFAULT 'Call' CHECK (method IN ('Call','Email','WhatsApp','Campus Visit','Other')),
+ outcome text NOT NULL DEFAULT '',
+ notes text NOT NULL,
+ "nextFollowUpDate" text NOT NULL DEFAULT '',
+ "createdBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS adm_fu_enq_idx ON admission_followups ("enquiryId", "createdAt" DESC);

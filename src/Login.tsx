@@ -38,6 +38,9 @@ export function Login({onLogin}: {onLogin:(u:User)=>void}) {
      {error&&<div className="error">{error}</div>}
      <button className="primary sign-in" disabled={busy}>{busy?'Signing in…':'Sign in to portal'} <ArrowRight size={18}/></button>
     </form>
+    <div style={{textAlign:'center',marginTop:14,fontSize:13}}>
+     <a href="/apply" style={{color:'#173e35',fontWeight:600,textDecoration:'underline'}}>Apply for Admission / Track Status →</a>
+    </div>
    </section>
   </div>
   <footer className="login-footer"><span>© {new Date().getFullYear()} Campusly</span><span>School management workspace</span></footer>

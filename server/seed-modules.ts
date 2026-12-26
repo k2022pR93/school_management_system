@@ -649,6 +649,35 @@ async function main() {
       addCount('communication_logs', r.rowCount);
     }
 
+    // ── 11. Admission & Enquiry Sample Data ──
+    const enqSamples = [
+      { id: seedId('enq', '1'), no: `ENQ-${yrPrefix}-9001`, name: 'Aarav Mehta', parent: 'Suresh Mehta', phone: '+91-9811100001', src: 'Website', pri: 'High', st: 'Applied', doc: 'Verified', fee: 500, feeSt: 'Paid', wl: null },
+      { id: seedId('enq', '2'), no: `ENQ-${yrPrefix}-9002`, name: 'Diya Kapoor', parent: 'Anjali Kapoor', phone: '+91-9811100002', src: 'Walk-in', pri: 'High', st: 'Waitlisted', doc: 'Pending', fee: 500, feeSt: 'Pending', wl: 1 },
+      { id: seedId('enq', '3'), no: `ENQ-${yrPrefix}-9003`, name: 'Kabir Verma', parent: 'Rohan Verma', phone: '+91-9811100003', src: 'Referral', pri: 'Medium', st: 'Approved', doc: 'Verified', fee: 500, feeSt: 'Paid', wl: null },
+      { id: seedId('enq', '4'), no: `ENQ-${yrPrefix}-9004`, name: 'Saanvi Nair', parent: 'Priya Nair', phone: '+91-9811100004', src: 'Social Media', pri: 'Low', st: 'New', doc: 'Pending', fee: 0, feeSt: 'Pending', wl: null }
+    ];
+    for (const e of enqSamples) {
+      const r = await client.query(
+        `INSERT INTO admission_enquiries (
+          id,"enquiryNo","academicYear","studentName","classId","parentName","parentPhone",
+          source,priority,status,"waitlistNo","docStatus","docChecklist","admissionFeeAmount","admissionFeeStatus","assignedTo"
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'admin@campusly.edu') ON CONFLICT DO NOTHING`,
+        [
+          e.id, e.no, year, e.name, primaryClass.id, e.parent, e.phone,
+          e.src, e.pri, e.st, e.wl, e.doc,
+          e.doc === 'Verified' ? JSON.stringify(['Birth Certificate', 'Passport Photo', 'Address Proof']) : '[]',
+          e.fee, e.feeSt
+        ]
+      );
+      addCount('admission_enquiries', r.rowCount);
+    }
+
+    const efu = await client.query(
+      'INSERT INTO admission_followups (id,"enquiryId","followUpDate",method,outcome,notes,"nextFollowUpDate","createdBy") VALUES ($1,$2,$3,\'Call\',\'Interested\',\'Parent requested campus tour on Friday.\',$4,\'admin@campusly.edu\') ON CONFLICT DO NOTHING',
+      [seedId('efu', '1'), enqSamples[0].id, dayOffset(-1), dayOffset(3)]
+    );
+    addCount('admission_followups', efu.rowCount);
+
     await client.query('COMMIT');
     console.log('Seeded fake testing records successfully!');
     console.log('Newly inserted rows:', counts);

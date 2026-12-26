@@ -11,6 +11,7 @@ export const LOG_FILE_PATH = resolve('logs', LOG_FILE_NAME);
 export const knownApiFiles = [
   'accounts.ts',
   'academic.ts',
+  'admissions.ts',
   'announcements.ts',
   'api-logs.ts',
   'attendance.ts',
@@ -56,6 +57,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/materials' || clean.startsWith('/api/materials/')) return 'materials.ts';
   if (clean === '/api/teacher-portal' || clean.startsWith('/api/teacher-portal/')) return 'teacher-portal.ts';
   if (clean === '/api/communications' || clean.startsWith('/api/communications/')) return 'communications.ts';
+  if (clean === '/api/admissions' || clean.startsWith('/api/admissions/')) return 'admissions.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -238,6 +240,14 @@ function resolveApiEvent(method: string, path: string): string {
   if (clean === '/api/communications/fee-reminders') return 'COMM_FEE_REMINDERS_VIEW';
   if (clean === '/api/communications/holidays') return 'COMM_HOLIDAYS_VIEW';
   if (clean === '/api/communications/logs') return 'COMM_LOGS_VIEW';
+
+  // Admission & Enquiry events
+  if (clean === '/api/admissions/public/apply') return 'ADMISSION_PUBLIC_APPLY';
+  if (clean === '/api/admissions/public/status') return 'ADMISSION_PUBLIC_STATUS_CHECK';
+  if (/^\/api\/admissions\/enquiries\/[^/]+\/convert$/.test(clean)) return 'ADMISSION_CONVERT_TO_STUDENT';
+  if (/^\/api\/admissions\/enquiries\/[^/]+\/followups/.test(clean)) return `ADMISSION_FOLLOWUP_${m}`;
+  if (clean.startsWith('/api/admissions/enquiries')) return `ADMISSION_ENQUIRY_${m}`;
+  if (clean === '/api/admissions/reports') return 'ADMISSION_REPORTS_VIEW';
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {
