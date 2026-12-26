@@ -142,6 +142,20 @@ export function createPortalRouter(auth: RequestHandler, _admin: RequestHandler)
       for (const t of trRes.rows) list.push({ id: `tr-${t.id}`, source: 'Transport', title: `Bus Alert: ${String(t.category)}`, message: String(t.message), studentName: stuMap.get(String(t.studentId)) || 'Student', status: String(t.status), createdAt: new Date(t.createdAt).toISOString() });
     }
 
+    const pushRes = await pool.query(
+      `SELECT id,category,subject,message,status,"recipientId","recipientType","createdAt" FROM communication_logs
+       WHERE channel='Push' AND ("recipientType"='group' OR "recipientId" = ANY($1::text[]) OR "recipientId"=$2)
+       ORDER BY "createdAt" DESC LIMIT 40`,
+      [ids, user.teacherId || '']
+    ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+    for (const p of pushRes.rows) {
+      list.push({
+        id: `push-${p.id}`, source: 'Announcement', title: String(p.subject || p.category || 'School Notice'),
+        message: String(p.message), studentName: p.recipientId ? (stuMap.get(String(p.recipientId)) || 'Personal') : 'All',
+        status: String(p.status), createdAt: new Date(String(p.createdAt)).toISOString()
+      });
+    }
+
     list.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     res.json({ notifications: list });
   }));

@@ -636,6 +636,19 @@ async function main() {
       addCount('study_materials', r.rowCount);
     }
 
+    // ── 10. Communications Sample Data ──
+    for (const c of [
+      { id: seedId('comm', '1'), ch: 'SMS', cat: 'Fee Reminder', dest: '+91-9876543210', subj: '', msg: 'Reminder: Tuition fee is due soon. Please pay before due date.' },
+      { id: seedId('comm', '2'), ch: 'Email', cat: 'Holiday', dest: 'parent@campusly.edu', subj: 'Winter Break Schedule', msg: 'School will remain closed for Winter Break.' },
+      { id: seedId('comm', '3'), ch: 'Push', cat: 'Notice', dest: 'In-App', subj: 'Annual Science Fair', msg: 'Science Fair registrations close this Friday!' }
+    ]) {
+      const r = await client.query(
+        'INSERT INTO communication_logs (id,channel,category,audience,"recipientType","recipientName",destination,subject,message,provider,status,"sentBy") VALUES ($1,$2,$3,\'All Parents\',\'group\',\'All Parents\',$4,$5,$6,\'Simulated (Log)\',\'Sent\',\'admin@campusly.edu\') ON CONFLICT DO NOTHING',
+        [c.id, c.ch, c.cat, c.dest, c.subj, c.msg]
+      );
+      addCount('communication_logs', r.rowCount);
+    }
+
     await client.query('COMMIT');
     console.log('Seeded fake testing records successfully!');
     console.log('Newly inserted rows:', counts);

@@ -17,6 +17,7 @@ export const knownApiFiles = [
   'auth.ts',
   'class-subjects.ts',
   'classes.ts',
+  'communications.ts',
   'data.ts',
   'fee-categories.ts',
   'fee-structures.ts',
@@ -54,6 +55,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/portal' || clean.startsWith('/api/portal/')) return 'portal.ts';
   if (clean === '/api/materials' || clean.startsWith('/api/materials/')) return 'materials.ts';
   if (clean === '/api/teacher-portal' || clean.startsWith('/api/teacher-portal/')) return 'teacher-portal.ts';
+  if (clean === '/api/communications' || clean.startsWith('/api/communications/')) return 'communications.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -228,6 +230,14 @@ function resolveApiEvent(method: string, path: string): string {
   // Teacher Portal self-service events
   if (clean === '/api/teacher-portal/my') return 'TEACHER_PORTAL_MY_VIEW';
   if (clean === '/api/teacher-portal/leaves') return `TEACHER_SELF_LEAVE_${m}`;
+
+  // Communication & Notifications events
+  if (clean === '/api/communications/send') return 'COMM_SINGLE_SEND';
+  if (clean === '/api/communications/bulk') return 'COMM_BULK_CAMPAIGN_SEND';
+  if (clean === '/api/communications/birthdays') return 'COMM_BIRTHDAYS_VIEW';
+  if (clean === '/api/communications/fee-reminders') return 'COMM_FEE_REMINDERS_VIEW';
+  if (clean === '/api/communications/holidays') return 'COMM_HOLIDAYS_VIEW';
+  if (clean === '/api/communications/logs') return 'COMM_LOGS_VIEW';
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {

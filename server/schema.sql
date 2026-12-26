@@ -1009,3 +1009,20 @@ CREATE TABLE IF NOT EXISTS study_materials (
  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS study_mat_class_idx ON study_materials ("classId", "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS communication_logs (
+ id text PRIMARY KEY,
+ channel text NOT NULL CHECK (channel IN ('SMS','Email','WhatsApp','Push')),
+ category text NOT NULL DEFAULT 'General' CHECK (category IN ('General','Birthday','Fee Reminder','Attendance','Examination','Holiday','Homework','Notice','Bulk Campaign')),
+ audience text NOT NULL DEFAULT 'Individual',
+ "recipientType" text NOT NULL DEFAULT 'parent' CHECK ("recipientType" IN ('student','parent','teacher','group')),
+ "recipientId" text,
+ "recipientName" text NOT NULL DEFAULT '',
+ destination text NOT NULL DEFAULT '',
+ subject text NOT NULL DEFAULT '',
+ message text NOT NULL,
+ provider text NOT NULL DEFAULT 'Simulated (Log)',
+ status text NOT NULL DEFAULT 'Sent' CHECK (status IN ('Sent','Queued','Failed')),
+ "sentBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS comm_logs_created_idx ON communication_logs ("createdAt" DESC);
