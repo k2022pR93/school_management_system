@@ -24,6 +24,7 @@ export const knownApiFiles = [
   'grades.ts',
   'homework.ts',
   'lessons.ts',
+  'library.ts',
   'students.ts',
   'teachers.ts',
   'unmatched.ts'
@@ -44,6 +45,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/attendance-mgmt' || clean.startsWith('/api/attendance-mgmt/')) return 'attendance.ts';
   if (clean === '/api/exams-mgmt' || clean.startsWith('/api/exams-mgmt/')) return 'grades.ts';
   if (clean === '/api/homework' || clean.startsWith('/api/homework/')) return 'homework.ts';
+  if (clean === '/api/library' || clean.startsWith('/api/library/')) return 'library.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -173,6 +175,17 @@ function resolveApiEvent(method: string, path: string): string {
   if (clean === '/api/homework/notifications/send') return 'HOMEWORK_PARENT_NOTIFY_SEND';
   if (clean.startsWith('/api/homework/notifications')) return `HOMEWORK_NOTIFICATION_${m}`;
   if (clean === '/api/homework' || /^\/api\/homework\/[^/]+$/.test(clean)) return `HOMEWORK_${m}`;
+
+  // Library Management events
+  if (clean === '/api/library/settings') return `LIBRARY_SETTINGS_${m}`;
+  if (clean.startsWith('/api/library/categories')) return `LIBRARY_CATEGORY_${m}`;
+  if (clean.startsWith('/api/library/books')) return `LIBRARY_BOOK_${m}`;
+  if (clean.startsWith('/api/library/cards')) return `LIBRARY_CARD_${m}`;
+  if (/^\/api\/library\/issues\/[^/]+\/return$/.test(clean)) return 'LIBRARY_BOOK_RETURN';
+  if (/^\/api\/library\/issues\/[^/]+\/renew$/.test(clean)) return 'LIBRARY_BOOK_RENEW';
+  if (/^\/api\/library\/issues\/[^/]+\/mark-condition$/.test(clean)) return 'LIBRARY_BOOK_LOST_OR_DAMAGED';
+  if (/^\/api\/library\/issues\/[^/]+\/fine-paid$/.test(clean)) return 'LIBRARY_FINE_PAID_UPDATE';
+  if (clean.startsWith('/api/library/issues')) return `LIBRARY_ISSUE_${m}`;
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {

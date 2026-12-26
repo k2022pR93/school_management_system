@@ -463,6 +463,49 @@ async function main() {
     );
     addCount('homework_notifications', hnr.rowCount);
 
+    // ── 6. Library Management Sample Data ──
+    const sampleBooks = [
+      { id: seedId('book', 'CLRS'), title: 'Introduction to Algorithms', author: 'Thomas H. Cormen', isbn: '9780262046305', cat: 'cat-cs', shelf: 'Rack CS-1', total: 4, avail: 2, price: 850 },
+      { id: seedId('book', 'BriefHistory'), title: 'A Brief History of Time', author: 'Stephen Hawking', isbn: '9780553380163', cat: 'cat-science', shelf: 'Rack SCI-2', total: 5, avail: 4, price: 450 },
+      { id: seedId('book', 'Euclid'), title: 'Elements of Geometry', author: 'Euclid', isbn: '9780486600888', cat: 'cat-math', shelf: 'Rack M-1', total: 3, avail: 3, price: 320 },
+      { id: seedId('book', 'ToKill'), title: 'To Kill a Mockingbird', author: 'Harper Lee', isbn: '9780061120084', cat: 'cat-fiction', shelf: 'Rack F-4', total: 6, avail: 4, price: 290 },
+      { id: seedId('book', 'Atlas'), title: 'Oxford Student Atlas', author: 'Oxford Press', isbn: '9780199493289', cat: 'cat-ref', shelf: 'Rack REF-1', total: 2, avail: 0, price: 520 }
+    ];
+    for (const b of sampleBooks) {
+      const r = await client.query(
+        'INSERT INTO library_books (id,title,author,isbn,publisher,edition,"categoryId","shelfLocation","totalCopies","availableCopies",price,status) VALUES ($1,$2,$3,$4,\'Academic Press\',\'Latest\',$5,$6,$7,$8,$9,\'Active\') ON CONFLICT DO NOTHING',
+        [b.id, b.title, b.author, b.isbn, b.cat, b.shelf, b.total, b.avail, b.price]
+      );
+      addCount('library_books', r.rowCount);
+    }
+
+    const stuCardId = seedId('lcard', 'student', activeStudents[0].id);
+    const tchCardId = seedId('lcard', 'teacher', sampleTeacher.id);
+    const lcr1 = await client.query(
+      'INSERT INTO library_cards (id,"cardNo","memberType","memberId","maxBooks","issuedDate","expiryDate",status) VALUES ($1,$2,\'student\',$3,3,$4,$5,\'Active\') ON CONFLICT DO NOTHING',
+      [stuCardId, `LIB-S-${yrPrefix}-9001`, activeStudents[0].id, dayOffset(-60), dayOffset(305)]
+    );
+    const lcr2 = await client.query(
+      'INSERT INTO library_cards (id,"cardNo","memberType","memberId","maxBooks","issuedDate","expiryDate",status) VALUES ($1,$2,\'teacher\',$3,5,$4,$5,\'Active\') ON CONFLICT DO NOTHING',
+      [tchCardId, `LIB-T-${yrPrefix}-9001`, sampleTeacher.id, dayOffset(-90), dayOffset(275)]
+    );
+    addCount('library_cards', (lcr1.rowCount || 0) + (lcr2.rowCount || 0));
+
+    const libIssues = [
+      { id: seedId('liss', 'overdue'), book: sampleBooks[0].id, card: stuCardId, mt: 'student', mid: activeStudents[0].id, iss: dayOffset(-22), due: dayOffset(-8), ret: '', st: 'Issued', fine: 0, paid: false, dmg: 0, note: 'Overdue sample loan' },
+      { id: seedId('liss', 'active'), book: sampleBooks[1].id, card: tchCardId, mt: 'teacher', mid: sampleTeacher.id, iss: dayOffset(-5), due: dayOffset(25), ret: '', st: 'Issued', fine: 0, paid: false, dmg: 0, note: 'Reference loan' },
+      { id: seedId('liss', 'returned'), book: sampleBooks[3].id, card: stuCardId, mt: 'student', mid: activeStudents[0].id, iss: dayOffset(-30), due: dayOffset(-16), ret: dayOffset(-12), st: 'Returned', fine: 20, paid: false, dmg: 0, note: 'Returned 4 days late' },
+      { id: seedId('liss', 'lost'), book: sampleBooks[4].id, card: null, mt: 'student', mid: (activeStudents[1] || activeStudents[0]).id, iss: dayOffset(-40), due: dayOffset(-26), ret: dayOffset(-10), st: 'Lost', fine: 520, paid: false, dmg: 520, note: 'Student reported book lost' },
+      { id: seedId('liss', 'damaged'), book: sampleBooks[3].id, card: null, mt: 'student', mid: (activeStudents[2] || activeStudents[0]).id, iss: dayOffset(-18), due: dayOffset(-4), ret: dayOffset(-2), st: 'Damaged', fine: 150, paid: true, dmg: 150, note: 'Torn cover repair charge' }
+    ];
+    for (const li of libIssues) {
+      const r = await client.query(
+        'INSERT INTO library_issues (id,"bookId","cardId","memberType","memberId","issueDate","dueDate","returnDate",status,"fineAmount","finePaid","damageCharge",notes,"issuedBy") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,\'admin@campusly.edu\') ON CONFLICT DO NOTHING',
+        [li.id, li.book, li.card, li.mt, li.mid, li.iss, li.due, li.ret, li.st, li.fine, li.paid, li.dmg, li.note]
+      );
+      addCount('library_issues', r.rowCount);
+    }
+
     await client.query('COMMIT');
     console.log('Seeded fake testing records successfully!');
     console.log('Newly inserted rows:', counts);

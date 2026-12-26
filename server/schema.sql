@@ -763,3 +763,77 @@ CREATE TABLE IF NOT EXISTS homework_notifications (
  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS hw_notif_created_idx ON homework_notifications ("createdAt" DESC);
+CREATE TABLE IF NOT EXISTS library_settings (
+ id text PRIMARY KEY,
+ "finePerDay" numeric(8,2) NOT NULL DEFAULT 5,
+ "studentLoanDays" integer NOT NULL DEFAULT 14,
+ "teacherLoanDays" integer NOT NULL DEFAULT 30,
+ "studentMaxBooks" integer NOT NULL DEFAULT 3,
+ "teacherMaxBooks" integer NOT NULL DEFAULT 5
+);
+INSERT INTO library_settings (id) VALUES ('default') ON CONFLICT (id) DO NOTHING;
+CREATE TABLE IF NOT EXISTS library_card_counters (
+ key text PRIMARY KEY,
+ seq integer NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS library_categories (
+ id text PRIMARY KEY,
+ name text NOT NULL UNIQUE,
+ description text NOT NULL DEFAULT ''
+);
+INSERT INTO library_categories (id, name, description) VALUES
+ ('cat-fiction','Fiction','Novels, short stories, and literary fiction'),
+ ('cat-science','Science','Physics, chemistry, biology, and lab guides'),
+ ('cat-math','Mathematics','Textbooks, problem sets, and olympiad prep'),
+ ('cat-history','History','World history, civics, and biographies'),
+ ('cat-cs','Computer Science','Programming, algorithms, and IT references'),
+ ('cat-ref','Reference','Dictionaries, encyclopedias, and atlases')
+ ON CONFLICT (id) DO NOTHING;
+CREATE TABLE IF NOT EXISTS library_books (
+ id text PRIMARY KEY,
+ title text NOT NULL,
+ author text NOT NULL,
+ isbn text NOT NULL DEFAULT '',
+ publisher text NOT NULL DEFAULT '',
+ edition text NOT NULL DEFAULT '',
+ "categoryId" text REFERENCES library_categories(id) ON DELETE SET NULL,
+ "shelfLocation" text NOT NULL DEFAULT '',
+ "totalCopies" integer NOT NULL DEFAULT 1,
+ "availableCopies" integer NOT NULL DEFAULT 1,
+ price numeric(10,2) NOT NULL DEFAULT 0,
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Archived')),
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS library_books_isbn_unique ON library_books (isbn) WHERE isbn <> '';
+CREATE INDEX IF NOT EXISTS library_books_cat_idx ON library_books ("categoryId");
+CREATE TABLE IF NOT EXISTS library_cards (
+ id text PRIMARY KEY,
+ "cardNo" text NOT NULL UNIQUE,
+ "memberType" text NOT NULL CHECK ("memberType" IN ('student','teacher')),
+ "memberId" text NOT NULL,
+ "maxBooks" integer NOT NULL DEFAULT 3,
+ "issuedDate" text NOT NULL,
+ "expiryDate" text NOT NULL,
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Suspended','Expired')),
+ "createdAt" timestamptz NOT NULL DEFAULT now(),
+ UNIQUE ("memberType", "memberId")
+);
+CREATE TABLE IF NOT EXISTS library_issues (
+ id text PRIMARY KEY,
+ "bookId" text NOT NULL REFERENCES library_books(id) ON DELETE CASCADE,
+ "cardId" text REFERENCES library_cards(id) ON DELETE SET NULL,
+ "memberType" text NOT NULL CHECK ("memberType" IN ('student','teacher')),
+ "memberId" text NOT NULL,
+ "issueDate" text NOT NULL,
+ "dueDate" text NOT NULL,
+ "returnDate" text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Issued' CHECK (status IN ('Issued','Returned','Lost','Damaged')),
+ "fineAmount" numeric(10,2) NOT NULL DEFAULT 0,
+ "finePaid" boolean NOT NULL DEFAULT false,
+ "damageCharge" numeric(10,2) NOT NULL DEFAULT 0,
+ notes text NOT NULL DEFAULT '',
+ "issuedBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS library_issues_status_idx ON library_issues (status, "dueDate");
+CREATE INDEX IF NOT EXISTS library_issues_member_idx ON library_issues ("memberType", "memberId");
