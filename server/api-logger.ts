@@ -41,6 +41,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/data') return 'data.ts';
   if (clean === '/api/attendance/batch') return 'attendance.ts';
   if (clean === '/api/attendance-mgmt' || clean.startsWith('/api/attendance-mgmt/')) return 'attendance.ts';
+  if (clean === '/api/exams-mgmt' || clean.startsWith('/api/exams-mgmt/')) return 'grades.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -147,6 +148,17 @@ function resolveApiEvent(method: string, path: string): string {
   if (clean === '/api/attendance-mgmt/qr/scan') return 'QR_ATTENDANCE_SCAN';
   if (clean.startsWith('/api/attendance-mgmt/qr/sessions')) return `QR_SESSION_${m}`;
   if (clean.startsWith('/api/attendance-mgmt/qr/logs')) return 'QR_LOGS_VIEW';
+
+  // Examination & Results events
+  if (clean.startsWith('/api/exams-mgmt/grade-scales')) return `GRADE_SCALE_${m}`;
+  if (clean.startsWith('/api/exams-mgmt/exams')) return `EXAM_${m}`;
+  if (clean.startsWith('/api/exams-mgmt/schedules')) return `EXAM_SCHEDULE_${m}`;
+  if (clean === '/api/exams-mgmt/marks/bulk') return 'EXAM_MARKS_BULK_SAVE';
+  if (clean.startsWith('/api/exams-mgmt/marks')) return `EXAM_MARKS_${m}`;
+  if (clean === '/api/exams-mgmt/results/publish') return 'EXAM_RESULTS_PUBLISH';
+  if (clean === '/api/exams-mgmt/results') return 'EXAM_RESULTS_CALCULATE';
+  if (clean === '/api/exams-mgmt/notifications/send') return 'EXAM_PARENT_NOTIFY_SEND';
+  if (clean.startsWith('/api/exams-mgmt/notifications')) return `EXAM_NOTIFICATION_${m}`;
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {

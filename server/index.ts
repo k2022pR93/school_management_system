@@ -8,6 +8,7 @@ import { cleanupStaffUploads, createTeacherExtraRouter, generateEmployeeId } fro
 import { createAcademicRouter } from './academic';
 import { createFeesMgmtRouter } from './fees-mgmt';
 import { createAttendanceMgmtRouter } from './attendance-mgmt';
+import { createExamsRouter } from './exams';
 import { defaultFeeCategories, entities, fields, type Entity, type Role, type User } from '../shared/model';
 const app = express();
 app.use(apiActivityLogger);
@@ -323,6 +324,7 @@ app.use('/api/teachers', createTeacherExtraRouter(auth, admin));
 app.use('/api/academic', createAcademicRouter(auth, admin));
 app.use('/api/fees-mgmt', createFeesMgmtRouter(auth, admin));
 app.use('/api/attendance-mgmt', createAttendanceMgmtRouter(auth, admin));
+app.use('/api/exams-mgmt', createExamsRouter(auth, admin));
 app.use('/api',(_req,res)=>res.status(404).json({error:'Endpoint not found.'}));
 app.use(express.static(resolve('dist')));
 app.get('*',(_req,res)=>res.sendFile(resolve('dist/index.html')));

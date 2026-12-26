@@ -613,3 +613,95 @@ CREATE TABLE IF NOT EXISTS qr_attendance_logs (
  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS qr_logs_date_idx ON qr_attendance_logs ("attendanceDate" DESC, "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS grade_scales (
+ id text PRIMARY KEY,
+ label text NOT NULL UNIQUE,
+ "minPercent" numeric(6,2) NOT NULL,
+ "maxPercent" numeric(6,2) NOT NULL,
+ "gradePoint" numeric(5,2) NOT NULL DEFAULT 0,
+ "isPass" boolean NOT NULL DEFAULT true,
+ remarks text NOT NULL DEFAULT '',
+ "sortOrder" integer NOT NULL DEFAULT 1
+);
+INSERT INTO grade_scales (id, label, "minPercent", "maxPercent", "gradePoint", "isPass", remarks, "sortOrder") VALUES
+ ('gs-ap','A+',90,100,10,true,'Outstanding',1),
+ ('gs-a','A',80,89.99,9,true,'Excellent',2),
+ ('gs-bp','B+',70,79.99,8,true,'Very Good',3),
+ ('gs-b','B',60,69.99,7,true,'Good',4),
+ ('gs-c','C',50,59.99,6,true,'Satisfactory',5),
+ ('gs-d','D',40,49.99,5,true,'Pass',6),
+ ('gs-f','F',0,39.99,0,false,'Needs Improvement',7)
+ ON CONFLICT (id) DO NOTHING;
+CREATE TABLE IF NOT EXISTS exams (
+ id text PRIMARY KEY,
+ name text NOT NULL,
+ "examType" text NOT NULL CHECK ("examType" IN ('Unit Test','Mid-Term','Final','Semester','Practical','Internal Assessment')),
+ "academicYear" text NOT NULL,
+ "classId" text REFERENCES classes(id) ON DELETE SET NULL,
+ "startDate" text NOT NULL DEFAULT '',
+ "endDate" text NOT NULL DEFAULT '',
+ "passPercentage" numeric(5,2) NOT NULL DEFAULT 40,
+ status text NOT NULL DEFAULT 'Scheduled' CHECK (status IN ('Draft','Scheduled','Ongoing','Completed','Published')),
+ notes text NOT NULL DEFAULT '',
+ "createdBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS exams_year_idx ON exams ("academicYear", "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS exam_schedules (
+ id text PRIMARY KEY,
+ "examId" text NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+ "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+ subject text NOT NULL,
+ "examDate" text NOT NULL,
+ "startTime" text NOT NULL DEFAULT '09:00',
+ "endTime" text NOT NULL DEFAULT '12:00',
+ room text NOT NULL DEFAULT '',
+ "theoryMax" numeric(6,2) NOT NULL DEFAULT 70,
+ "practicalMax" numeric(6,2) NOT NULL DEFAULT 20,
+ "internalMax" numeric(6,2) NOT NULL DEFAULT 10,
+ "passMarks" numeric(6,2) NOT NULL DEFAULT 40,
+ "invigilatorId" text REFERENCES teachers(id) ON DELETE SET NULL,
+ "createdAt" timestamptz NOT NULL DEFAULT now(),
+ UNIQUE ("examId", "classId", subject)
+);
+CREATE INDEX IF NOT EXISTS exam_sched_exam_idx ON exam_schedules ("examId", "examDate");
+CREATE TABLE IF NOT EXISTS exam_marks (
+ id text PRIMARY KEY,
+ "examId" text NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+ "scheduleId" text REFERENCES exam_schedules(id) ON DELETE SET NULL,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+ subject text NOT NULL,
+ "theoryMarks" numeric(6,2) NOT NULL DEFAULT 0,
+ "theoryMax" numeric(6,2) NOT NULL DEFAULT 70,
+ "practicalMarks" numeric(6,2) NOT NULL DEFAULT 0,
+ "practicalMax" numeric(6,2) NOT NULL DEFAULT 20,
+ "internalMarks" numeric(6,2) NOT NULL DEFAULT 0,
+ "internalMax" numeric(6,2) NOT NULL DEFAULT 10,
+ "totalObtained" numeric(6,2) NOT NULL DEFAULT 0,
+ "totalMax" numeric(6,2) NOT NULL DEFAULT 0,
+ "passMarks" numeric(6,2) NOT NULL DEFAULT 40,
+ percentage numeric(6,2) NOT NULL DEFAULT 0,
+ grade text NOT NULL DEFAULT '',
+ "gradePoint" numeric(5,2) NOT NULL DEFAULT 0,
+ passed boolean NOT NULL DEFAULT false,
+ "isAbsent" boolean NOT NULL DEFAULT false,
+ remarks text NOT NULL DEFAULT '',
+ "enteredBy" text NOT NULL DEFAULT '',
+ "updatedAt" timestamptz NOT NULL DEFAULT now(),
+ UNIQUE ("examId", "studentId", subject)
+);
+CREATE INDEX IF NOT EXISTS exam_marks_exam_class_idx ON exam_marks ("examId", "classId");
+CREATE TABLE IF NOT EXISTS result_notifications (
+ id text PRIMARY KEY,
+ "examId" text NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "recipientName" text NOT NULL DEFAULT '',
+ phone text NOT NULL DEFAULT '',
+ message text NOT NULL,
+ provider text NOT NULL DEFAULT 'Simulated (Log)',
+ status text NOT NULL DEFAULT 'Sent' CHECK (status IN ('Sent','Queued','Failed')),
+ "sentBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS result_notif_exam_idx ON result_notifications ("examId", "createdAt" DESC);
