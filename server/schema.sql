@@ -1068,3 +1068,60 @@ CREATE TABLE IF NOT EXISTS admission_followups (
  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS adm_fu_enq_idx ON admission_followups ("enquiryId", "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS inventory_suppliers (
+ id text PRIMARY KEY,
+ name text NOT NULL,
+ "contactPerson" text NOT NULL DEFAULT '',
+ phone text NOT NULL DEFAULT '',
+ email text NOT NULL DEFAULT '',
+ category text NOT NULL DEFAULT 'General',
+ "gstNo" text NOT NULL DEFAULT '',
+ address text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Inactive')),
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS inventory_items (
+ id text PRIMARY KEY,
+ sku text NOT NULL DEFAULT '',
+ name text NOT NULL,
+ category text NOT NULL CHECK (category IN ('Stationery','Uniform','Sports Equipment','Furniture','Computer & Hardware','Other')),
+ unit text NOT NULL DEFAULT 'pcs',
+ quantity integer NOT NULL DEFAULT 0,
+ "reorderLevel" integer NOT NULL DEFAULT 5,
+ "unitPrice" numeric(10,2) NOT NULL DEFAULT 0,
+ location text NOT NULL DEFAULT '',
+ "supplierId" text REFERENCES inventory_suppliers(id) ON DELETE SET NULL,
+ specs text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Damaged','Retired')),
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS inv_items_cat_idx ON inventory_items (category);
+CREATE TABLE IF NOT EXISTS inventory_transactions (
+ id text PRIMARY KEY,
+ "itemId" text NOT NULL REFERENCES inventory_items(id) ON DELETE CASCADE,
+ "txType" text NOT NULL CHECK ("txType" IN ('IN','OUT','ADJUST','DAMAGED')),
+ quantity integer NOT NULL,
+ "referenceNo" text NOT NULL DEFAULT '',
+ reason text NOT NULL DEFAULT '',
+ "txDate" text NOT NULL,
+ "createdBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS inv_tx_item_idx ON inventory_transactions ("itemId", "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS purchase_orders (
+ id text PRIMARY KEY,
+ "poNo" text NOT NULL UNIQUE,
+ "supplierId" text REFERENCES inventory_suppliers(id) ON DELETE SET NULL,
+ "itemId" text REFERENCES inventory_items(id) ON DELETE SET NULL,
+ "itemName" text NOT NULL,
+ quantity integer NOT NULL DEFAULT 1,
+ "unitPrice" numeric(10,2) NOT NULL DEFAULT 0,
+ "totalAmount" numeric(12,2) NOT NULL DEFAULT 0,
+ "orderDate" text NOT NULL,
+ "expectedDate" text NOT NULL DEFAULT '',
+ "receivedDate" text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Ordered' CHECK (status IN ('Draft','Ordered','Received','Cancelled')),
+ notes text NOT NULL DEFAULT '',
+ "createdBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);

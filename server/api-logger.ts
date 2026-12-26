@@ -25,6 +25,7 @@ export const knownApiFiles = [
   'fees.ts',
   'grades.ts',
   'homework.ts',
+  'inventory.ts',
   'lessons.ts',
   'library.ts',
   'materials.ts',
@@ -58,6 +59,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/teacher-portal' || clean.startsWith('/api/teacher-portal/')) return 'teacher-portal.ts';
   if (clean === '/api/communications' || clean.startsWith('/api/communications/')) return 'communications.ts';
   if (clean === '/api/admissions' || clean.startsWith('/api/admissions/')) return 'admissions.ts';
+  if (clean === '/api/inventory' || clean.startsWith('/api/inventory/')) return 'inventory.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -248,6 +250,14 @@ function resolveApiEvent(method: string, path: string): string {
   if (/^\/api\/admissions\/enquiries\/[^/]+\/followups/.test(clean)) return `ADMISSION_FOLLOWUP_${m}`;
   if (clean.startsWith('/api/admissions/enquiries')) return `ADMISSION_ENQUIRY_${m}`;
   if (clean === '/api/admissions/reports') return 'ADMISSION_REPORTS_VIEW';
+
+  // Inventory & Asset events
+  if (clean.startsWith('/api/inventory/suppliers')) return `INVENTORY_SUPPLIER_${m}`;
+  if (clean.startsWith('/api/inventory/items')) return `INVENTORY_ITEM_${m}`;
+  if (clean.startsWith('/api/inventory/transactions')) return `INVENTORY_STOCK_${m}`;
+  if (/^\/api\/inventory\/purchase-orders\/[^/]+\/receive$/.test(clean)) return 'INVENTORY_PO_RECEIVE';
+  if (clean.startsWith('/api/inventory/purchase-orders')) return `INVENTORY_PO_${m}`;
+  if (clean === '/api/inventory/reports') return 'INVENTORY_REPORTS_VIEW';
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {

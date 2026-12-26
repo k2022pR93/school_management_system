@@ -678,6 +678,47 @@ async function main() {
     );
     addCount('admission_followups', efu.rowCount);
 
+    // ── 12. Inventory & Asset Management Sample Data ──
+    const sup1Id = seedId('isup', 'Apex');
+    const sup2Id = seedId('isup', 'Tech');
+    for (const s of [
+      { id: sup1Id, name: 'Apex School Supplies', cp: 'Vikram Singh', ph: '+91-9822200001', cat: 'Stationery' },
+      { id: sup2Id, name: 'EduTech Systems', cp: 'Neha Joshi', ph: '+91-9822200002', cat: 'Computer & Hardware' }
+    ]) {
+      const r = await client.query(
+        'INSERT INTO inventory_suppliers (id,name,"contactPerson",phone,category,status) VALUES ($1,$2,$3,$4,$5,\'Active\') ON CONFLICT DO NOTHING',
+        [s.id, s.name, s.cp, s.ph, s.cat]
+      );
+      addCount('inventory_suppliers', r.rowCount);
+    }
+
+    const invSamples = [
+      { id: seedId('iitem', 'Paper'), sku: 'STN-101', name: 'A4 Printing Paper Reams', cat: 'Stationery', unit: 'ream', qty: 40, reord: 10, price: 240, loc: 'Store Room A', sup: sup1Id },
+      { id: seedId('iitem', 'Uniform'), sku: 'UNI-201', name: 'Summer School Shirt (Size M)', cat: 'Uniform', unit: 'pcs', qty: 4, reord: 10, price: 380, loc: 'Uniform Store', sup: sup1Id },
+      { id: seedId('iitem', 'Football'), sku: 'SPT-301', name: 'Match Football Size 5', cat: 'Sports Equipment', unit: 'pcs', qty: 12, reord: 4, price: 650, loc: 'Sports Room', sup: sup1Id },
+      { id: seedId('iitem', 'Desk'), sku: 'FRN-401', name: 'Dual Student Desk & Bench', cat: 'Furniture', unit: 'set', qty: 65, reord: 5, price: 3200, loc: 'Block A', sup: sup1Id },
+      { id: seedId('iitem', 'Laptop'), sku: 'IT-501', name: 'Classroom Projector & Laptop Kit', cat: 'Computer & Hardware', unit: 'set', qty: 3, reord: 2, price: 42000, loc: 'Computer Lab', sup: sup2Id }
+    ];
+    for (const it of invSamples) {
+      const r = await client.query(
+        'INSERT INTO inventory_items (id,sku,name,category,unit,quantity,"reorderLevel","unitPrice",location,"supplierId",status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,\'Active\') ON CONFLICT DO NOTHING',
+        [it.id, it.sku, it.name, it.cat, it.unit, it.qty, it.reord, it.price, it.loc, it.sup]
+      );
+      addCount('inventory_items', r.rowCount);
+    }
+
+    const itx = await client.query(
+      'INSERT INTO inventory_transactions (id,"itemId","txType",quantity,"referenceNo",reason,"txDate","createdBy") VALUES ($1,$2,\'IN\',20,\'GRN-9001\',\'Monthly stationery restock\',$3,\'admin@campusly.edu\') ON CONFLICT DO NOTHING',
+      [seedId('itx', '1'), invSamples[0].id, dayOffset(-3)]
+    );
+    addCount('inventory_transactions', itx.rowCount);
+
+    const po = await client.query(
+      'INSERT INTO purchase_orders (id,"poNo","supplierId","itemId","itemName",quantity,"unitPrice","totalAmount","orderDate","expectedDate",status,notes,"createdBy") VALUES ($1,$2,$3,$4,$5,25,380,9500,$6,$7,\'Ordered\',\'Urgent uniform restock\',\'admin@campusly.edu\') ON CONFLICT DO NOTHING',
+      [seedId('ipo', '1'), `PO-${yrPrefix}-9001`, sup1Id, invSamples[1].id, invSamples[1].name, dayOffset(-2), dayOffset(5)]
+    );
+    addCount('purchase_orders', po.rowCount);
+
     await client.query('COMMIT');
     console.log('Seeded fake testing records successfully!');
     console.log('Newly inserted rows:', counts);
