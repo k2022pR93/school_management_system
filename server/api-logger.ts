@@ -27,6 +27,7 @@ export const knownApiFiles = [
   'library.ts',
   'students.ts',
   'teachers.ts',
+  'transport.ts',
   'unmatched.ts'
 ];
 
@@ -46,6 +47,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/exams-mgmt' || clean.startsWith('/api/exams-mgmt/')) return 'grades.ts';
   if (clean === '/api/homework' || clean.startsWith('/api/homework/')) return 'homework.ts';
   if (clean === '/api/library' || clean.startsWith('/api/library/')) return 'library.ts';
+  if (clean === '/api/transport' || clean.startsWith('/api/transport/')) return 'transport.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -186,6 +188,24 @@ function resolveApiEvent(method: string, path: string): string {
   if (/^\/api\/library\/issues\/[^/]+\/mark-condition$/.test(clean)) return 'LIBRARY_BOOK_LOST_OR_DAMAGED';
   if (/^\/api\/library\/issues\/[^/]+\/fine-paid$/.test(clean)) return 'LIBRARY_FINE_PAID_UPDATE';
   if (clean.startsWith('/api/library/issues')) return `LIBRARY_ISSUE_${m}`;
+
+  // Transport Management events
+  if (clean === '/api/transport/my') return 'TRANSPORT_MY_VIEW';
+  if (clean.startsWith('/api/transport/drivers')) return `TRANSPORT_DRIVER_${m}`;
+  if (clean.startsWith('/api/transport/vehicles')) return `TRANSPORT_VEHICLE_${m}`;
+  if (/^\/api\/transport\/documents\/[^/]+\/download$/.test(clean)) return 'TRANSPORT_DOC_DOWNLOAD';
+  if (clean.startsWith('/api/transport/documents')) return `TRANSPORT_DOC_${m}`;
+  if (clean.startsWith('/api/transport/maintenance')) return `TRANSPORT_MAINTENANCE_${m}`;
+  if (clean.startsWith('/api/transport/routes')) return `TRANSPORT_ROUTE_${m}`;
+  if (clean.startsWith('/api/transport/stops')) return `TRANSPORT_STOP_${m}`;
+  if (clean.startsWith('/api/transport/assignments')) return `TRANSPORT_ASSIGNMENT_${m}`;
+  if (clean === '/api/transport/fees/generate') return 'TRANSPORT_FEES_GENERATE';
+  if (/^\/api\/transport\/fees\/[^/]+\/pay$/.test(clean)) return 'TRANSPORT_FEE_PAY';
+  if (clean.startsWith('/api/transport/fees')) return `TRANSPORT_FEE_${m}`;
+  if (clean === '/api/transport/gps/update') return 'TRANSPORT_GPS_UPDATE';
+  if (clean.startsWith('/api/transport/gps/logs')) return 'TRANSPORT_GPS_LOGS_VIEW';
+  if (clean === '/api/transport/notifications/send') return 'TRANSPORT_PARENT_NOTIFY_SEND';
+  if (clean.startsWith('/api/transport/notifications')) return `TRANSPORT_NOTIFICATION_${m}`;
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {

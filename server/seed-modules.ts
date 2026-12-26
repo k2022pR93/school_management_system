@@ -506,6 +506,102 @@ async function main() {
       addCount('library_issues', r.rowCount);
     }
 
+    // ── 7. Transport Management Sample Data ──
+    const drv1Id = seedId('tdrv', 'Rajesh');
+    const drv2Id = seedId('tdrv', 'Mahesh');
+    for (const d of [
+      { id: drv1Id, name: 'Rajesh Sharma', phone: '+91-9810011223', lic: 'DL-042019001234', exp: dayOffset(400), st: 'Active' },
+      { id: drv2Id, name: 'Mahesh Yadav', phone: '+91-9810044556', lic: 'DL-042020005678', exp: dayOffset(20), st: 'Active' }
+    ]) {
+      const r = await client.query(
+        'INSERT INTO transport_drivers (id,name,phone,"licenseNo","licenseExpiry","emergencyContact",address,status) VALUES ($1,$2,$3,$4,$5,$6,\'Near Depot\', $7) ON CONFLICT DO NOTHING',
+        [d.id, d.name, d.phone, d.lic, d.exp, d.phone, d.st]
+      );
+      addCount('transport_drivers', r.rowCount);
+    }
+
+    const veh1Id = seedId('tveh', 'DL-01-SC-1001');
+    const veh2Id = seedId('tveh', 'DL-01-SC-1002');
+    const gpsKeyHash = createHash('sha256').update('gps_demo_test_key_do_not_use').digest('hex');
+    for (const v of [
+      { id: veh1Id, no: 'DL-01-SC-1001', type: 'Bus', model: 'Tata Starbus', cap: 40, drv: drv1Id, st: 'Active', lat: 28.6139, lng: 77.2090, spd: 32 },
+      { id: veh2Id, no: 'DL-01-SC-1002', type: 'Mini Bus', model: 'Force Traveller', cap: 20, drv: drv2Id, st: 'Maintenance', lat: 28.6289, lng: 77.2180, spd: 0 }
+    ]) {
+      const r = await client.query(
+        'INSERT INTO transport_vehicles (id,"vehicleNo","vehicleType",model,year,capacity,"gpsDeviceId","gpsKeyHash","gpsKeyPreview","assignedDriverId",status,"lastLat","lastLng","lastSpeed","lastGpsAt") VALUES ($1,$2,$3,$4,\'2024\',$5,$6,$7,\'gps_demo..._use\',$8,$9,$10,$11,$12,$13) ON CONFLICT DO NOTHING',
+        [v.id, v.no, v.type, v.model, v.cap, `GPS-${v.no.slice(-4)}`, gpsKeyHash, v.drv, v.st, v.lat, v.lng, v.spd, new Date().toISOString()]
+      );
+      addCount('transport_vehicles', r.rowCount);
+    }
+
+    const rt1Id = seedId('troute', 'RT-01');
+    const rr1 = await client.query(
+      'INSERT INTO transport_routes (id,"routeName","routeCode","vehicleId","driverId","startPoint","endPoint","morningTime","afternoonTime","monthlyFee",status) VALUES ($1,\'North Sector Express\',\'RT-01\',$2,$3,\'Sector 14\',\'Oakridge Academy\',\'07:30\',\'14:30\',650,\'Active\') ON CONFLICT DO NOTHING',
+      [rt1Id, veh1Id, drv1Id]
+    );
+    addCount('transport_routes', rr1.rowCount);
+
+    const stop1Id = seedId('tstop', rt1Id, '1');
+    const stop2Id = seedId('tstop', rt1Id, '2');
+    for (const s of [
+      { id: stop1Id, name: 'City Mall Gate', pick: '07:40', drop: '14:40', land: 'Opposite Metro Gate 2', ord: 1, fee: 650 },
+      { id: stop2Id, name: 'Green Park Circle', pick: '07:55', drop: '14:55', land: 'Near Central Park', ord: 2, fee: 550 }
+    ]) {
+      const r = await client.query(
+        'INSERT INTO transport_stops (id,"routeId","stopName","pickupTime","dropTime",landmark,"stopOrder","monthlyFee") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING',
+        [s.id, rt1Id, s.name, s.pick, s.drop, s.land, s.ord, s.fee]
+      );
+      addCount('transport_stops', r.rowCount);
+    }
+
+    for (const [i, stu] of activeStudents.slice(0, 3).entries()) {
+      const asgId = seedId('tasg', stu.id);
+      const stopId = i === 0 ? stop1Id : stop2Id;
+      const fee = i === 0 ? 650 : 550;
+      const ar = await client.query(
+        'INSERT INTO transport_assignments (id,"studentId","routeId","stopId","monthlyFee","startDate",status) VALUES ($1,$2,$3,$4,$5,$6,\'Active\') ON CONFLICT ("studentId") DO NOTHING',
+        [asgId, stu.id, rt1Id, stopId, fee, dayOffset(-60)]
+      );
+      addCount('transport_assignments', ar.rowCount);
+
+      const curMonth = dateKey().slice(0, 7);
+      const fr = await client.query(
+        'INSERT INTO transport_fee_ledger (id,"assignmentId","studentId","routeName",month,amount,status,"paidDate","paymentMode","receiptRef") VALUES ($1,$2,$3,\'North Sector Express\',$4,$5,$6,$7,$8,$9) ON CONFLICT ("studentId",month) DO NOTHING',
+        [seedId('tfee', stu.id, curMonth), asgId, stu.id, curMonth, fee, i === 0 ? 'Paid' : 'Pending', i === 0 ? dayOffset(-4) : '', i === 0 ? 'UPI' : '', i === 0 ? 'TRN-DEMO-101' : '']
+      );
+      addCount('transport_fee_ledger', fr.rowCount);
+    }
+
+    for (const doc of [
+      { id: seedId('tdoc', veh1Id, 'Ins'), veh: veh1Id, type: 'Insurance', num: 'INS-2026-881', iss: dayOffset(-120), exp: dayOffset(245) },
+      { id: seedId('tdoc', veh1Id, 'PUC'), veh: veh1Id, type: 'PUC / Pollution', num: 'PUC-4421', iss: dayOffset(-170), exp: dayOffset(12) },
+      { id: seedId('tdoc', veh2Id, 'Fit'), veh: veh2Id, type: 'Fitness', num: 'FIT-9910', iss: dayOffset(-400), exp: dayOffset(-5) }
+    ]) {
+      const r = await client.query(
+        'INSERT INTO transport_documents (id,"vehicleId","docType","docNumber","issueDate","expiryDate",notes) VALUES ($1,$2,$3,$4,$5,$6,\'Seeded compliance document\') ON CONFLICT DO NOTHING',
+        [doc.id, doc.veh, doc.type, doc.num, doc.iss, doc.exp]
+      );
+      addCount('transport_documents', r.rowCount);
+    }
+
+    const mr1 = await client.query(
+      'INSERT INTO transport_maintenance (id,"vehicleId","serviceDate","maintenanceType",description,vendor,cost,"odometerKm","nextServiceDate",status) VALUES ($1,$2,$3,\'Routine Service\',\'Engine oil change and brake check\',\'City Fleet Garage\',4800,32400,$4,\'Completed\') ON CONFLICT DO NOTHING',
+      [seedId('tmaint', veh1Id), veh1Id, dayOffset(-15), dayOffset(75)]
+    );
+    addCount('transport_maintenance', mr1.rowCount);
+
+    const gr1 = await client.query(
+      'INSERT INTO transport_gps_logs (id,"vehicleId",latitude,longitude,"speedKmh","statusNote") VALUES ($1,$2,28.6139,77.2090,32,\'Approaching City Mall Gate\') ON CONFLICT DO NOTHING',
+      [seedId('tgps', veh1Id, dateKey()), veh1Id]
+    );
+    addCount('transport_gps_logs', gr1.rowCount);
+
+    const tnr = await client.query(
+      'INSERT INTO transport_notifications (id,"routeId","studentId","recipientName",phone,category,message,provider,status,"sentBy") VALUES ($1,$2,$3,$4,$5,\'Delayed\',\'Bus RT-01 is running 10 minutes late due to morning traffic.\',\'Simulated (Log)\',\'Sent\',\'admin@campusly.edu\') ON CONFLICT DO NOTHING',
+      [seedId('tnotif', rt1Id, activeStudents[0].id), rt1Id, activeStudents[0].id, activeStudents[0].fatherName || 'Parent / Guardian', activeStudents[0].fatherPhone || activeStudents[0].phone || '+91-9876543210']
+    );
+    addCount('transport_notifications', tnr.rowCount);
+
     await client.query('COMMIT');
     console.log('Seeded fake testing records successfully!');
     console.log('Newly inserted rows:', counts);

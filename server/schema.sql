@@ -837,3 +837,131 @@ CREATE TABLE IF NOT EXISTS library_issues (
 );
 CREATE INDEX IF NOT EXISTS library_issues_status_idx ON library_issues (status, "dueDate");
 CREATE INDEX IF NOT EXISTS library_issues_member_idx ON library_issues ("memberType", "memberId");
+CREATE TABLE IF NOT EXISTS transport_drivers (
+ id text PRIMARY KEY,
+ name text NOT NULL,
+ phone text NOT NULL,
+ "licenseNo" text NOT NULL UNIQUE,
+ "licenseExpiry" text NOT NULL DEFAULT '',
+ "emergencyContact" text NOT NULL DEFAULT '',
+ address text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','On Leave','Inactive')),
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS transport_vehicles (
+ id text PRIMARY KEY,
+ "vehicleNo" text NOT NULL UNIQUE,
+ "vehicleType" text NOT NULL DEFAULT 'Bus' CHECK ("vehicleType" IN ('Bus','Mini Bus','Van','Cab')),
+ model text NOT NULL DEFAULT '',
+ year text NOT NULL DEFAULT '',
+ capacity integer NOT NULL DEFAULT 30,
+ "gpsDeviceId" text NOT NULL DEFAULT '',
+ "gpsKeyHash" text NOT NULL DEFAULT '',
+ "gpsKeyPreview" text NOT NULL DEFAULT '',
+ "assignedDriverId" text REFERENCES transport_drivers(id) ON DELETE SET NULL,
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Maintenance','Inactive')),
+ "lastLat" numeric(10,6),
+ "lastLng" numeric(10,6),
+ "lastSpeed" numeric(7,2),
+ "lastGpsAt" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS transport_routes (
+ id text PRIMARY KEY,
+ "routeName" text NOT NULL,
+ "routeCode" text NOT NULL UNIQUE,
+ "vehicleId" text REFERENCES transport_vehicles(id) ON DELETE SET NULL,
+ "driverId" text REFERENCES transport_drivers(id) ON DELETE SET NULL,
+ "startPoint" text NOT NULL DEFAULT '',
+ "endPoint" text NOT NULL DEFAULT '',
+ "morningTime" text NOT NULL DEFAULT '07:30',
+ "afternoonTime" text NOT NULL DEFAULT '14:30',
+ "monthlyFee" numeric(10,2) NOT NULL DEFAULT 0,
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Inactive')),
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS transport_stops (
+ id text PRIMARY KEY,
+ "routeId" text NOT NULL REFERENCES transport_routes(id) ON DELETE CASCADE,
+ "stopName" text NOT NULL,
+ "pickupTime" text NOT NULL DEFAULT '07:45',
+ "dropTime" text NOT NULL DEFAULT '14:45',
+ landmark text NOT NULL DEFAULT '',
+ "stopOrder" integer NOT NULL DEFAULT 1,
+ "monthlyFee" numeric(10,2)
+);
+CREATE INDEX IF NOT EXISTS transport_stops_route_idx ON transport_stops ("routeId", "stopOrder");
+CREATE TABLE IF NOT EXISTS transport_assignments (
+ id text PRIMARY KEY,
+ "studentId" text NOT NULL UNIQUE REFERENCES students(id) ON DELETE CASCADE,
+ "routeId" text NOT NULL REFERENCES transport_routes(id) ON DELETE CASCADE,
+ "stopId" text REFERENCES transport_stops(id) ON DELETE SET NULL,
+ "monthlyFee" numeric(10,2) NOT NULL DEFAULT 0,
+ "startDate" text NOT NULL,
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Paused','Cancelled')),
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS transport_fee_ledger (
+ id text PRIMARY KEY,
+ "assignmentId" text REFERENCES transport_assignments(id) ON DELETE SET NULL,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "routeName" text NOT NULL DEFAULT '',
+ month text NOT NULL,
+ amount numeric(10,2) NOT NULL DEFAULT 0,
+ status text NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Paid')),
+ "paidDate" text NOT NULL DEFAULT '',
+ "paymentMode" text NOT NULL DEFAULT '',
+ "receiptRef" text NOT NULL DEFAULT '',
+ UNIQUE ("studentId", month)
+);
+CREATE TABLE IF NOT EXISTS transport_documents (
+ id text PRIMARY KEY,
+ "vehicleId" text NOT NULL REFERENCES transport_vehicles(id) ON DELETE CASCADE,
+ "docType" text NOT NULL,
+ "docNumber" text NOT NULL DEFAULT '',
+ "issueDate" text NOT NULL DEFAULT '',
+ "expiryDate" text NOT NULL DEFAULT '',
+ "fileName" text NOT NULL DEFAULT '',
+ "storedName" text NOT NULL DEFAULT '',
+ "mimeType" text NOT NULL DEFAULT '',
+ "fileSize" integer NOT NULL DEFAULT 0,
+ notes text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS transport_maintenance (
+ id text PRIMARY KEY,
+ "vehicleId" text NOT NULL REFERENCES transport_vehicles(id) ON DELETE CASCADE,
+ "serviceDate" text NOT NULL,
+ "maintenanceType" text NOT NULL,
+ description text NOT NULL,
+ vendor text NOT NULL DEFAULT '',
+ cost numeric(10,2) NOT NULL DEFAULT 0,
+ "odometerKm" integer NOT NULL DEFAULT 0,
+ "nextServiceDate" text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Completed' CHECK (status IN ('Scheduled','Completed')),
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS transport_gps_logs (
+ id text PRIMARY KEY,
+ "vehicleId" text NOT NULL REFERENCES transport_vehicles(id) ON DELETE CASCADE,
+ latitude numeric(10,6) NOT NULL,
+ longitude numeric(10,6) NOT NULL,
+ "speedKmh" numeric(7,2) NOT NULL DEFAULT 0,
+ "statusNote" text NOT NULL DEFAULT '',
+ "recordedAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS transport_gps_vehicle_idx ON transport_gps_logs ("vehicleId", "recordedAt" DESC);
+CREATE TABLE IF NOT EXISTS transport_notifications (
+ id text PRIMARY KEY,
+ "routeId" text REFERENCES transport_routes(id) ON DELETE SET NULL,
+ "studentId" text REFERENCES students(id) ON DELETE SET NULL,
+ "recipientName" text NOT NULL DEFAULT '',
+ phone text NOT NULL DEFAULT '',
+ category text NOT NULL,
+ message text NOT NULL,
+ provider text NOT NULL DEFAULT 'Simulated (Log)',
+ status text NOT NULL DEFAULT 'Sent' CHECK (status IN ('Sent','Queued','Failed')),
+ "sentBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS transport_notif_created_idx ON transport_notifications ("createdAt" DESC);
