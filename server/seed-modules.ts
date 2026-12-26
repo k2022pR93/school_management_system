@@ -623,6 +623,19 @@ async function main() {
     );
     addCount('parent_messages', (pmr1.rowCount || 0) + (pmr2.rowCount || 0));
 
+    // ── 9. Study Materials Sample Data ──
+    for (const sm of [
+      { id: seedId('mat', 'MathNotes'), title: 'Quadratic Equations Revision Notes', subj: 'Mathematics', type: 'Notes', cls: primaryClass.id, url: 'https://www.khanacademy.org/math/algebra', desc: 'Step-by-step solved examples for Chapters 3 & 4.' },
+      { id: seedId('mat', 'SciLab'), title: 'Chemical Reactions Lab Guide', subj: 'Science', type: 'Reference', cls: primaryClass.id, url: '', desc: 'Safety procedures and balancing equations reference.' },
+      { id: seedId('mat', 'QB'), title: 'Annual Exam Question Bank', subj: 'English', type: 'Question Bank', cls: null, url: '', desc: 'Practice papers for all classes.' }
+    ]) {
+      const r = await client.query(
+        'INSERT INTO study_materials (id,title,description,"classId",subject,"materialType","externalUrl","uploadedBy") VALUES ($1,$2,$3,$4,$5,$6,$7,\'teacher@campusly.edu\') ON CONFLICT DO NOTHING',
+        [sm.id, sm.title, sm.desc, sm.cls, sm.subj, sm.type, sm.url]
+      );
+      addCount('study_materials', r.rowCount);
+    }
+
     await client.query('COMMIT');
     console.log('Seeded fake testing records successfully!');
     console.log('Newly inserted rows:', counts);

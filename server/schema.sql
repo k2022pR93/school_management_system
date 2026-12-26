@@ -993,3 +993,19 @@ CREATE TABLE IF NOT EXISTS parent_messages (
  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS parent_msg_thread_idx ON parent_messages ("studentId", "teacherId", "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS study_materials (
+ id text PRIMARY KEY,
+ title text NOT NULL,
+ description text NOT NULL DEFAULT '',
+ "classId" text REFERENCES classes(id) ON DELETE CASCADE,
+ subject text NOT NULL,
+ "materialType" text NOT NULL DEFAULT 'Notes' CHECK ("materialType" IN ('Notes','Worksheet','Syllabus','Reference','Video Link','Question Bank','Other')),
+ "externalUrl" text NOT NULL DEFAULT '',
+ "fileName" text NOT NULL DEFAULT '',
+ "storedName" text NOT NULL DEFAULT '',
+ "mimeType" text NOT NULL DEFAULT '',
+ "fileSize" integer NOT NULL DEFAULT 0,
+ "uploadedBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS study_mat_class_idx ON study_materials ("classId", "createdAt" DESC);

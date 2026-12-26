@@ -55,6 +55,7 @@ import { PortalReceiptsSection } from './portal/PortalReceiptsSection';
 import { PortalNotificationsSection } from './portal/PortalNotificationsSection';
 import { PortalLeavesSection } from './portal/PortalLeavesSection';
 import { PortalMessagesSection } from './portal/PortalMessagesSection';
+import { StudyMaterialsSection } from './materials/StudyMaterialsSection';
 import './style.css';
 import './sidebar.css';
 type AcademicPage = 'academicYears'|'academicSubjects'|'academicSyllabus'|'academicCalendar'|'academicSubstitutes';
@@ -124,12 +125,12 @@ const portalHubSubMenu: { page: PortalHubPage; label: string }[] = [
  {page:'portalMessages',label:'Teacher Messages'}
 ];
 function isPortalHubSection(p: Page): p is PortalHubPage { return portalHubSubMenu.some(s=>s.page===p); }
-type Page = 'dashboard'|'accounts'|'apiLogs'|'registration'|'studentProfile'|'studentEdit'|'teacherRegistration'|'teacherProfile'|'teacherEdit'|AcademicPage|'feePayments'|'feeAdjustments'|'feeRefunds'|'feeReports'|'attendanceStaff'|'attendanceCorrections'|'attendanceReports'|'attendanceDevices'|'examManage'|'examMarks'|'examResults'|'examAnalytics'|HomeworkSubPage|LibrarySubPage|TransportSubPage|PortalHubPage|Entity;
-const icons: Record<Page, typeof LayoutDashboard> = {dashboard:LayoutDashboard,students:UsersRound,registration:Plus,studentProfile:UsersRound,studentEdit:Pencil,teachers:UserCheck,teacherRegistration:Plus,teacherProfile:UserCheck,teacherEdit:Pencil,classes:School,academicYears:School,academicSubjects:School,academicSyllabus:School,academicCalendar:CalendarDays,academicSubstitutes:UserCheck,attendance:CalendarCheck,attendanceStaff:UserCheck,attendanceCorrections:Pencil,attendanceReports:CalendarDays,attendanceDevices:CalendarCheck,grades:GraduationCap,examManage:GraduationCap,examMarks:Pencil,examResults:GraduationCap,examAnalytics:GraduationCap,homework:BookOpen,homeworkSubmissions:Pencil,homeworkReports:CalendarDays,library:Library,libraryCirculation:BookOpen,libraryCards:KeyRound,libraryReports:CalendarDays,transport:Bus,transportRoutes:Bus,transportAssignments:UsersRound,transportTracking:Bus,portalReceipts:Wallet,portalNotifications:Megaphone,portalLeaves:CalendarDays,portalMessages:Megaphone,fees:Wallet,feePayments:Wallet,feeAdjustments:Wallet,feeRefunds:Wallet,feeReports:Wallet,lessons:CalendarDays,announcements:Megaphone,accounts:KeyRound,apiLogs:ScrollText};
+type Page = 'dashboard'|'accounts'|'apiLogs'|'registration'|'studentProfile'|'studentEdit'|'teacherRegistration'|'teacherProfile'|'teacherEdit'|AcademicPage|'feePayments'|'feeAdjustments'|'feeRefunds'|'feeReports'|'attendanceStaff'|'attendanceCorrections'|'attendanceReports'|'attendanceDevices'|'examManage'|'examMarks'|'examResults'|'examAnalytics'|HomeworkSubPage|LibrarySubPage|TransportSubPage|PortalHubPage|'materials'|Entity;
+const icons: Record<Page, typeof LayoutDashboard> = {dashboard:LayoutDashboard,students:UsersRound,registration:Plus,studentProfile:UsersRound,studentEdit:Pencil,teachers:UserCheck,teacherRegistration:Plus,teacherProfile:UserCheck,teacherEdit:Pencil,classes:School,academicYears:School,academicSubjects:School,academicSyllabus:School,academicCalendar:CalendarDays,academicSubstitutes:UserCheck,attendance:CalendarCheck,attendanceStaff:UserCheck,attendanceCorrections:Pencil,attendanceReports:CalendarDays,attendanceDevices:CalendarCheck,grades:GraduationCap,examManage:GraduationCap,examMarks:Pencil,examResults:GraduationCap,examAnalytics:GraduationCap,homework:BookOpen,homeworkSubmissions:Pencil,homeworkReports:CalendarDays,materials:BookOpen,library:Library,libraryCirculation:BookOpen,libraryCards:KeyRound,libraryReports:CalendarDays,transport:Bus,transportRoutes:Bus,transportAssignments:UsersRound,transportTracking:Bus,portalReceipts:Wallet,portalNotifications:Megaphone,portalLeaves:CalendarDays,portalMessages:Megaphone,fees:Wallet,feePayments:Wallet,feeAdjustments:Wallet,feeRefunds:Wallet,feeReports:Wallet,lessons:CalendarDays,announcements:Megaphone,accounts:KeyRound,apiLogs:ScrollText};
 type Account = User & {studentIds:string[]};
-const adminPages:Page[]=['dashboard','students','registration','studentProfile','studentEdit','teachers','teacherRegistration','teacherProfile','teacherEdit','classes','academicYears','academicSubjects','academicSyllabus','academicCalendar','academicSubstitutes','attendance','attendanceStaff','attendanceCorrections','attendanceReports','attendanceDevices','grades','examManage','examMarks','examResults','examAnalytics','homework','homeworkSubmissions','homeworkReports','library','libraryCirculation','libraryCards','libraryReports','transport','transportRoutes','transportAssignments','transportTracking','portalLeaves','portalMessages','lessons','fees','feePayments','feeAdjustments','feeRefunds','feeReports','announcements','accounts','apiLogs'];
-const portalPages:Page[]=['dashboard','attendance','grades','homework','library','transport','portalReceipts','portalNotifications','portalLeaves','portalMessages','lessons','fees','announcements'];
-const teacherPages:Page[]=['dashboard','classes','attendance','grades','homework','homeworkSubmissions','homeworkReports','library','portalLeaves','portalMessages','lessons','announcements'];
+const adminPages:Page[]=['dashboard','students','registration','studentProfile','studentEdit','teachers','teacherRegistration','teacherProfile','teacherEdit','classes','academicYears','academicSubjects','academicSyllabus','academicCalendar','academicSubstitutes','attendance','attendanceStaff','attendanceCorrections','attendanceReports','attendanceDevices','grades','examManage','examMarks','examResults','examAnalytics','homework','homeworkSubmissions','homeworkReports','materials','library','libraryCirculation','libraryCards','libraryReports','transport','transportRoutes','transportAssignments','transportTracking','portalLeaves','portalMessages','lessons','fees','feePayments','feeAdjustments','feeRefunds','feeReports','announcements','accounts','apiLogs'];
+const portalPages:Page[]=['dashboard','attendance','grades','homework','materials','library','transport','portalReceipts','portalNotifications','portalLeaves','portalMessages','lessons','fees','announcements'];
+const teacherPages:Page[]=['dashboard','classes','attendance','grades','homework','homeworkSubmissions','homeworkReports','materials','library','portalLeaves','portalMessages','lessons','announcements'];
 const pagePaths:Record<Page,string> = {
  dashboard:'/dashboard',students:'/students',registration:'/students/register',studentProfile:'/students',studentEdit:'/students',
  teachers:'/teachers',teacherRegistration:'/teachers/register',teacherProfile:'/teachers',teacherEdit:'/teachers',
@@ -137,7 +138,7 @@ const pagePaths:Record<Page,string> = {
  academicCalendar:'/academic/calendar',academicSubstitutes:'/academic/substitutes',
  attendance:'/attendance',attendanceStaff:'/attendance/staff',attendanceCorrections:'/attendance/corrections',attendanceReports:'/attendance/reports',attendanceDevices:'/attendance/devices',
  grades:'/grades',examManage:'/grades/exams',examMarks:'/grades/marks',examResults:'/grades/results',examAnalytics:'/grades/analytics',
- homework:'/homework',homeworkSubmissions:'/homework/submissions',homeworkReports:'/homework/reports',
+ homework:'/homework',homeworkSubmissions:'/homework/submissions',homeworkReports:'/homework/reports',materials:'/materials',
  library:'/library',libraryCirculation:'/library/circulation',libraryCards:'/library/cards',libraryReports:'/library/reports',
  transport:'/transport',transportRoutes:'/transport/routes',transportAssignments:'/transport/assignments',transportTracking:'/transport/tracking',
  portalReceipts:'/portal/receipts',portalNotifications:'/portal/notifications',portalLeaves:'/portal/leaves',portalMessages:'/portal/messages',
@@ -182,6 +183,7 @@ function pageLabel(page:Page) {
  if(trSub) return page==='transport'?'Transport':'Transport / '+trSub.label;
  const phSub=portalHubSubMenu.find(s=>s.page===page);
  if(phSub) return phSub.label;
+ if(page==='materials') return 'Study Materials';
  return page==='dashboard'?'Dashboard':page==='accounts'?'Portal accounts':page==='apiLogs'?'API logs':page==='registration'?'Student registration':page==='studentProfile'?'Student profile':page==='studentEdit'?'Edit student':page==='teacherRegistration'?'Teacher registration':page==='teacherProfile'?'Teacher profile':page==='teacherEdit'?'Edit teacher':labels[page as Entity];
 }
 function readDemo(): Database {
@@ -607,6 +609,8 @@ function App() {
      {dataReady?<PortalLeavesSection db={db} user={user}/>:<div className="panel muted">Loading leave requests…</div>}
     </>:page==='portalMessages'?<>
      {dataReady?<PortalMessagesSection db={db} user={user}/>:<div className="panel muted">Loading messages…</div>}
+    </>:page==='materials'?<>
+     {dataReady?<StudyMaterialsSection db={db} user={user}/>:<div className="panel muted">Loading study materials…</div>}
     </>:activeEntity?<>
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>{labels[activeEntity]}</h1><p>{user.role==='admin'?'Manage school '+labels[activeEntity].toLowerCase()+' records.':'View your '+labels[activeEntity].toLowerCase()+' records.'}</p></div>
       {user.role==='admin'&&<div className="heading-actions"><button className="primary" onClick={()=>setEditing({entity:activeEntity})}><Plus size={18}/> Add {singular(activeEntity)}</button></div>}</div>

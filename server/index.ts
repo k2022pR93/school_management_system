@@ -13,12 +13,13 @@ import { createHomeworkRouter } from './homework';
 import { createLibraryRouter } from './library';
 import { createTransportRouter } from './transport';
 import { createPortalRouter } from './portal';
+import { createMaterialsRouter } from './materials';
 import { defaultFeeCategories, entities, fields, type Entity, type Role, type User } from '../shared/model';
 const app = express();
 app.use(apiActivityLogger);
 const jsonParser = express.json({limit:'100kb'});
 app.use((req,res,next)=>{
- if(req.method==='POST' && (/^\/api\/(students|teachers)\/[^/]+\/documents\/?$/.test(req.path) || /^\/api\/homework\/[^/]+\/(attachments|submit)\/?$/.test(req.path) || /^\/api\/transport\/documents\/?$/.test(req.path))) {next();return;}
+ if(req.method==='POST' && (/^\/api\/(students|teachers)\/[^/]+\/documents\/?$/.test(req.path) || /^\/api\/homework\/[^/]+\/(attachments|submit)\/?$/.test(req.path) || /^\/api\/transport\/documents\/?$/.test(req.path) || /^\/api\/materials\/?$/.test(req.path))) {next();return;}
  jsonParser(req,res,next);
 });
 type AuthRequest = Request & { user?: User & { studentIds: string[] } };
@@ -333,6 +334,7 @@ app.use('/api/homework', createHomeworkRouter(auth, admin));
 app.use('/api/library', createLibraryRouter(auth, admin));
 app.use('/api/transport', createTransportRouter(auth, admin));
 app.use('/api/portal', createPortalRouter(auth, admin));
+app.use('/api/materials', createMaterialsRouter(auth, admin));
 app.use('/api',(_req,res)=>res.status(404).json({error:'Endpoint not found.'}));
 app.use(express.static(resolve('dist')));
 app.get('*',(_req,res)=>res.sendFile(resolve('dist/index.html')));

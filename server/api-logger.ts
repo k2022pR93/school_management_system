@@ -25,6 +25,7 @@ export const knownApiFiles = [
   'homework.ts',
   'lessons.ts',
   'library.ts',
+  'materials.ts',
   'portal.ts',
   'students.ts',
   'teachers.ts',
@@ -50,6 +51,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/library' || clean.startsWith('/api/library/')) return 'library.ts';
   if (clean === '/api/transport' || clean.startsWith('/api/transport/')) return 'transport.ts';
   if (clean === '/api/portal' || clean.startsWith('/api/portal/')) return 'portal.ts';
+  if (clean === '/api/materials' || clean.startsWith('/api/materials/')) return 'materials.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -216,6 +218,10 @@ function resolveApiEvent(method: string, path: string): string {
   if (/^\/api\/portal\/leaves\/[^/]+\/decision$/.test(clean)) return 'STUDENT_LEAVE_DECISION';
   if (clean.startsWith('/api/portal/leaves')) return `STUDENT_LEAVE_${m}`;
   if (clean.startsWith('/api/portal/messages')) return `PARENT_TEACHER_MESSAGE_${m}`;
+
+  // Study Materials events
+  if (/^\/api\/materials\/[^/]+\/download$/.test(clean)) return 'STUDY_MATERIAL_DOWNLOAD';
+  if (clean === '/api/materials' || /^\/api\/materials\/[^/]+$/.test(clean)) return `STUDY_MATERIAL_${m}`;
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {
