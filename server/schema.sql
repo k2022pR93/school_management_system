@@ -1108,6 +1108,65 @@ CREATE TABLE IF NOT EXISTS inventory_transactions (
  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS inv_tx_item_idx ON inventory_transactions ("itemId", "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS school_settings (
+ id text PRIMARY KEY,
+ "schoolName" text NOT NULL DEFAULT 'Oakridge Academy',
+ tagline text NOT NULL DEFAULT 'Every school day, connected.',
+ email text NOT NULL DEFAULT 'admin@campusly.edu',
+ phone text NOT NULL DEFAULT '',
+ website text NOT NULL DEFAULT '',
+ address text NOT NULL DEFAULT '',
+ currency text NOT NULL DEFAULT 'INR',
+ timezone text NOT NULL DEFAULT 'Asia/Kolkata',
+ "currentAcademicYear" text NOT NULL DEFAULT '2026-2027',
+ "dateFormat" text NOT NULL DEFAULT 'YYYY-MM-DD',
+ "maintenanceMode" boolean NOT NULL DEFAULT false,
+ "updatedAt" timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO school_settings (id) VALUES ('default') ON CONFLICT (id) DO NOTHING;
+CREATE TABLE IF NOT EXISTS role_permissions (
+ id text PRIMARY KEY,
+ role text NOT NULL CHECK (role IN ('admin','teacher','student','parent')),
+ module text NOT NULL,
+ "canView" boolean NOT NULL DEFAULT false,
+ "canCreate" boolean NOT NULL DEFAULT false,
+ "canEdit" boolean NOT NULL DEFAULT false,
+ "canDelete" boolean NOT NULL DEFAULT false,
+ UNIQUE (role, module)
+);
+CREATE TABLE IF NOT EXISTS login_history (
+ id text PRIMARY KEY,
+ "userId" text,
+ email text NOT NULL,
+ role text NOT NULL,
+ outcome text NOT NULL CHECK (outcome IN ('Success','Failed')),
+ "ipAddress" text NOT NULL DEFAULT '',
+ "userAgent" text NOT NULL DEFAULT '',
+ reason text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS login_hist_created_idx ON login_history ("createdAt" DESC);
+CREATE TABLE IF NOT EXISTS audit_logs (
+ id text PRIMARY KEY,
+ "actorId" text,
+ "actorEmail" text NOT NULL DEFAULT '',
+ "actorRole" text NOT NULL DEFAULT '',
+ action text NOT NULL,
+ target text NOT NULL DEFAULT '',
+ details text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS audit_logs_created_idx ON audit_logs ("createdAt" DESC);
+CREATE TABLE IF NOT EXISTS api_keys (
+ id text PRIMARY KEY,
+ name text NOT NULL,
+ "keyPrefix" text NOT NULL,
+ "keyHash" text NOT NULL UNIQUE,
+ scopes text NOT NULL DEFAULT 'read',
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Revoked')),
+ "createdBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS purchase_orders (
  id text PRIMARY KEY,
  "poNo" text NOT NULL UNIQUE,

@@ -32,6 +32,7 @@ export const knownApiFiles = [
   'portal.ts',
   'reports.ts',
   'students.ts',
+  'system.ts',
   'teacher-portal.ts',
   'teachers.ts',
   'transport.ts',
@@ -62,6 +63,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/admissions' || clean.startsWith('/api/admissions/')) return 'admissions.ts';
   if (clean === '/api/inventory' || clean.startsWith('/api/inventory/')) return 'inventory.ts';
   if (clean === '/api/reports' || clean.startsWith('/api/reports/')) return 'reports.ts';
+  if (clean === '/api/system' || clean.startsWith('/api/system/')) return 'system.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -263,6 +265,19 @@ function resolveApiEvent(method: string, path: string): string {
 
   // Reports & Analytics events
   if (clean === '/api/reports/summary') return 'ANALYTICS_REPORTS_SUMMARY_VIEW';
+
+  // Admin & System Management events
+  if (clean === '/api/system/settings') return `SYSTEM_SETTINGS_${m}`;
+  if (clean === '/api/system/permissions') return `SYSTEM_PERMISSIONS_${m}`;
+  if (clean === '/api/system/change-password') return 'USER_CHANGE_PASSWORD';
+  if (/^\/api\/system\/users\/[^/]+\/reset-password$/.test(clean)) return 'ADMIN_RESET_PASSWORD';
+  if (clean === '/api/system/login-history') return 'LOGIN_HISTORY_VIEW';
+  if (clean === '/api/system/audit-logs') return 'AUDIT_LOGS_VIEW';
+  if (clean === '/api/system/logs/errors') return 'ERROR_LOGS_VIEW';
+  if (clean === '/api/system/logs/messages') return 'MSG_LOGS_VIEW';
+  if (clean.startsWith('/api/system/api-keys')) return `API_KEY_${m}`;
+  if (clean === '/api/system/backup') return 'SYSTEM_BACKUP_EXPORT';
+  if (clean === '/api/system/restore') return 'SYSTEM_BACKUP_RESTORE';
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {

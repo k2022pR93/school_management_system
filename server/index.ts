@@ -19,6 +19,7 @@ import { createCommunicationsRouter } from './communications';
 import { createAdmissionsRouter } from './admissions';
 import { createInventoryRouter } from './inventory';
 import { createReportsRouter } from './reports';
+import { createSystemRouter, recordLoginEvent } from './system';
 import { defaultFeeCategories, entities, fields, type Entity, type Role, type User } from '../shared/model';
 const app = express();
 app.use(apiActivityLogger);
@@ -46,7 +47,11 @@ app.post('/api/login',wrap(async(req,res)=>{
  if(typeof email!=='string'||typeof password!=='string'||!['admin','teacher','student','parent'].includes(role)) return res.status(400).json({error:'Enter your email and password.'});
  const result = await pool.query('SELECT * FROM users WHERE lower(email)=lower($1) AND role=$2',[email.trim(),role]);
  const user = result.rows[0];
- if(!user || !checkPassword(password,user.password)) return res.status(401).json({error:'Email or password is incorrect for this portal.'});
+ if(!user || !checkPassword(password,user.password)) {
+  await recordLoginEvent({email:email.trim(),role,outcome:'Failed',ip:req.ip||'',userAgent:String(req.headers['user-agent']||''),reason:'Invalid credentials'});
+  return res.status(401).json({error:'Email or password is incorrect for this portal.'});
+ }
+ await recordLoginEvent({userId:user.id,email:user.email,role:user.role,outcome:'Success',ip:req.ip||'',userAgent:String(req.headers['user-agent']||'')});
  const token = randomBytes(32).toString('hex');
  await pool.query("INSERT INTO sessions VALUES ($1,$2,now()+interval '12 hours')",[tokenHash(token),user.id]);
  res.cookie('campus_session',token,{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',maxAge:43200000,path:'/'});
@@ -345,6 +350,7 @@ app.use('/api/communications', createCommunicationsRouter(auth, admin));
 app.use('/api/admissions', createAdmissionsRouter(auth, admin));
 app.use('/api/inventory', createInventoryRouter(auth, admin));
 app.use('/api/reports', createReportsRouter(auth, admin));
+app.use('/api/system', createSystemRouter(auth, admin));
 app.use('/api',(_req,res)=>res.status(404).json({error:'Endpoint not found.'}));
 app.use(express.static(resolve('dist')));
 app.get('*',(_req,res)=>res.sendFile(resolve('dist/index.html')));

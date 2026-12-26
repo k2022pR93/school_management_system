@@ -719,6 +719,18 @@ async function main() {
     );
     addCount('purchase_orders', po.rowCount);
 
+    // ── 13. System Audit & Login Sample Data ──
+    const alr = await client.query(
+      'INSERT INTO audit_logs (id,"actorEmail","actorRole",action,target,details) VALUES ($1,\'admin@campusly.edu\',\'admin\',\'SEED_COMPLETED\',\'system\',\'Sample module records initialized for testing.\') ON CONFLICT DO NOTHING',
+      [seedId('audit', '1')]
+    );
+    const lhr = await client.query(
+      'INSERT INTO login_history (id,email,role,outcome,"ipAddress","userAgent",reason) VALUES ($1,\'admin@campusly.edu\',\'admin\',\'Success\',\'127.0.0.1\',\'Campusly Seed\',\'\') ON CONFLICT DO NOTHING',
+      [seedId('lhist', '1')]
+    );
+    addCount('audit_logs', alr.rowCount);
+    addCount('login_history', lhr.rowCount);
+
     await client.query('COMMIT');
     console.log('Seeded fake testing records successfully!');
     console.log('Newly inserted rows:', counts);
