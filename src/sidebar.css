@@ -3,6 +3,10 @@
 .nav-group .nav-item{flex:1;min-width:0}
 .nav-expand{display:grid;place-items:center;width:32px;height:36px;border-radius:8px;color:var(--muted);flex-shrink:0}
 .nav-expand:hover{background:#e7efe4;color:var(--deep)}
+.student-subnav{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px 18px;padding-left:10px;border-left:1.5px solid #d7e2d5}
+.student-subnav button{display:flex;align-items:center;gap:8px;min-height:33px;padding:0 10px;border-radius:8px;color:#5d6e62;font-size:13px;font-weight:600;text-align:left;width:100%}
+.student-subnav button:hover{background:#f2f6ef;color:var(--deep)}
+.student-subnav button.selected{background:#e4efdf;color:#24563e;font-weight:700}
 .sidebar-collapsed .sidebar{transform:translateX(-100%);visibility:hidden}
 .sidebar-collapsed .workspace{margin-left:0;width:100%}
 @media(max-width:800px){

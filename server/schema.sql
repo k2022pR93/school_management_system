@@ -320,3 +320,207 @@ CREATE TABLE IF NOT EXISTS teacher_evaluations (
  "evaluatedAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS teacher_eval_teacher_idx ON teacher_evaluations ("teacherId", "evaluatedAt" DESC);
+CREATE TABLE IF NOT EXISTS academic_years (
+ id text PRIMARY KEY,
+ name text NOT NULL UNIQUE,
+ "startDate" text NOT NULL,
+ "endDate" text NOT NULL,
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Upcoming','Closed')),
+ "isCurrent" boolean NOT NULL DEFAULT false,
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS sections (
+ id text PRIMARY KEY,
+ "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+ name text NOT NULL,
+ room text NOT NULL DEFAULT '',
+ capacity integer NOT NULL DEFAULT 40,
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Inactive')),
+ UNIQUE ("classId", name)
+);
+CREATE INDEX IF NOT EXISTS sections_class_idx ON sections ("classId");
+CREATE TABLE IF NOT EXISTS subjects (
+ id text PRIMARY KEY,
+ name text NOT NULL,
+ code text NOT NULL DEFAULT '',
+ type text NOT NULL DEFAULT 'Core' CHECK (type IN ('Core','Elective','Lab','Activity')),
+ description text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Inactive'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS subjects_name_lower_idx ON subjects (lower(name));
+CREATE TABLE IF NOT EXISTS student_enrollments (
+ id text PRIMARY KEY,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "academicYear" text NOT NULL,
+ "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+ section text NOT NULL DEFAULT '',
+ "rollNo" text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Promoted','Transferred','Completed')),
+ "enrolledDate" text NOT NULL,
+ "createdAt" timestamptz NOT NULL DEFAULT now(),
+ UNIQUE ("studentId", "academicYear")
+);
+CREATE INDEX IF NOT EXISTS student_enroll_year_class_idx ON student_enrollments ("academicYear", "classId");
+CREATE TABLE IF NOT EXISTS syllabi (
+ id text PRIMARY KEY,
+ "academicYear" text NOT NULL,
+ "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+ subject text NOT NULL,
+ "unitTitle" text NOT NULL,
+ description text NOT NULL DEFAULT '',
+ "estimatedPeriods" integer NOT NULL DEFAULT 1,
+ "completedPeriods" integer NOT NULL DEFAULT 0,
+ "targetDate" text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Planned' CHECK (status IN ('Planned','In Progress','Completed')),
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS syllabi_class_year_idx ON syllabi ("classId", "academicYear");
+CREATE TABLE IF NOT EXISTS lesson_plans (
+ id text PRIMARY KEY,
+ "academicYear" text NOT NULL,
+ "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+ subject text NOT NULL,
+ "teacherId" text REFERENCES teachers(id) ON DELETE SET NULL,
+ "syllabusId" text REFERENCES syllabi(id) ON DELETE SET NULL,
+ title text NOT NULL,
+ objectives text NOT NULL DEFAULT '',
+ "plannedDate" text NOT NULL,
+ "durationMinutes" integer NOT NULL DEFAULT 45,
+ status text NOT NULL DEFAULT 'Planned' CHECK (status IN ('Planned','Delivered','Postponed')),
+ notes text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS lesson_plans_date_idx ON lesson_plans ("plannedDate", "classId");
+CREATE TABLE IF NOT EXISTS academic_events (
+ id text PRIMARY KEY,
+ "academicYear" text NOT NULL,
+ title text NOT NULL,
+ "eventType" text NOT NULL DEFAULT 'Event' CHECK ("eventType" IN ('Exam','Event','Meeting','Deadline','Activity','Other')),
+ "startDate" text NOT NULL,
+ "endDate" text NOT NULL,
+ description text NOT NULL DEFAULT '',
+ audience text NOT NULL DEFAULT 'Everyone' CHECK (audience IN ('Everyone','Teachers','Students','Parents')),
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS academic_events_date_idx ON academic_events ("startDate");
+CREATE TABLE IF NOT EXISTS school_holidays (
+ id text PRIMARY KEY,
+ "academicYear" text NOT NULL,
+ name text NOT NULL,
+ "startDate" text NOT NULL,
+ "endDate" text NOT NULL,
+ "holidayType" text NOT NULL DEFAULT 'Festival' CHECK ("holidayType" IN ('National','Festival','Vacation','Emergency','Other')),
+ description text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS school_holidays_date_idx ON school_holidays ("startDate");
+CREATE TABLE IF NOT EXISTS bell_periods (
+ id text PRIMARY KEY,
+ name text NOT NULL,
+ "startTime" text NOT NULL,
+ "endTime" text NOT NULL,
+ "periodOrder" integer NOT NULL DEFAULT 1,
+ "isBreak" boolean NOT NULL DEFAULT false
+);
+CREATE TABLE IF NOT EXISTS substitute_assignments (
+ id text PRIMARY KEY,
+ date text NOT NULL,
+ "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+ subject text NOT NULL,
+ "periodTime" text NOT NULL,
+ "originalTeacherId" text REFERENCES teachers(id) ON DELETE SET NULL,
+ "substituteTeacherId" text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+ "lessonId" text REFERENCES lessons(id) ON DELETE SET NULL,
+ reason text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Assigned' CHECK (status IN ('Assigned','Completed','Cancelled')),
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS substitute_date_idx ON substitute_assignments (date);
+CREATE TABLE IF NOT EXISTS fee_receipt_counters (
+ year text PRIMARY KEY,
+ seq integer NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS fee_fines (
+ id text PRIMARY KEY,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "feeId" text REFERENCES fees(id) ON DELETE SET NULL,
+ "academicYear" text NOT NULL,
+ reason text NOT NULL,
+ amount numeric(12,2) NOT NULL DEFAULT 0,
+ "appliedDate" text NOT NULL,
+ status text NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Paid','Waived')),
+ "paidDate" text NOT NULL DEFAULT '',
+ "paymentMode" text NOT NULL DEFAULT '',
+ "receiptNo" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fee_fines_student_idx ON fee_fines ("studentId", status);
+CREATE TABLE IF NOT EXISTS fee_discounts (
+ id text PRIMARY KEY,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "academicYear" text NOT NULL,
+ title text NOT NULL,
+ "discountType" text NOT NULL CHECK ("discountType" IN ('Percentage','Fixed')),
+ value numeric(12,2) NOT NULL DEFAULT 0,
+ reason text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Revoked')),
+ "approvedBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fee_discounts_student_idx ON fee_discounts ("studentId", "academicYear");
+CREATE TABLE IF NOT EXISTS fee_installments (
+ id text PRIMARY KEY,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "academicYear" text NOT NULL,
+ "structureId" text REFERENCES fee_structures(id) ON DELETE SET NULL,
+ title text NOT NULL,
+ "installmentNo" integer NOT NULL DEFAULT 1,
+ amount numeric(12,2) NOT NULL DEFAULT 0,
+ "dueDate" text NOT NULL,
+ status text NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Paid')),
+ "paidDate" text NOT NULL DEFAULT '',
+ "paymentMode" text NOT NULL DEFAULT '',
+ "receiptNo" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fee_installments_due_idx ON fee_installments ("dueDate", status);
+CREATE TABLE IF NOT EXISTS fee_payments (
+ id text PRIMARY KEY,
+ "receiptNo" text NOT NULL UNIQUE,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "feeId" text REFERENCES fees(id) ON DELETE SET NULL,
+ "installmentId" text REFERENCES fee_installments(id) ON DELETE SET NULL,
+ "fineId" text REFERENCES fee_fines(id) ON DELETE SET NULL,
+ "academicYear" text NOT NULL,
+ description text NOT NULL,
+ amount numeric(12,2) NOT NULL DEFAULT 0,
+ "discountAmount" numeric(12,2) NOT NULL DEFAULT 0,
+ "fineAmount" numeric(12,2) NOT NULL DEFAULT 0,
+ "netAmount" numeric(12,2) NOT NULL DEFAULT 0,
+ "paymentMode" text NOT NULL CHECK ("paymentMode" IN ('Cash','Online','Cheque','UPI','Card')),
+ "referenceNo" text NOT NULL DEFAULT '',
+ "chequeNo" text NOT NULL DEFAULT '',
+ "bankName" text NOT NULL DEFAULT '',
+ "paidDate" text NOT NULL,
+ "receivedBy" text NOT NULL DEFAULT '',
+ notes text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Completed' CHECK (status IN ('Completed','Refunded')),
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fee_payments_date_idx ON fee_payments ("paidDate" DESC);
+CREATE INDEX IF NOT EXISTS fee_payments_student_idx ON fee_payments ("studentId");
+CREATE TABLE IF NOT EXISTS fee_refunds (
+ id text PRIMARY KEY,
+ "paymentId" text NOT NULL REFERENCES fee_payments(id) ON DELETE CASCADE,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "receiptNo" text NOT NULL,
+ amount numeric(12,2) NOT NULL DEFAULT 0,
+ "refundDate" text NOT NULL,
+ "refundMode" text NOT NULL CHECK ("refundMode" IN ('Cash','Online','Cheque','UPI','Card')),
+ "referenceNo" text NOT NULL DEFAULT '',
+ reason text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Processed','Rejected')),
+ "processedBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fee_refunds_date_idx ON fee_refunds ("refundDate" DESC);

@@ -9,7 +9,7 @@ function readState():ListState {
  const page=Number(params.get('page')||1), limit=Number(params.get('limit')||10);
  return {search:params.get('q')||'',page:Number.isSafeInteger(page)&&page>0?page:1,limit:[10,20,50].includes(limit)?limit:10};
 }
-export function ClassList({rows,admin,edit,remove}:{rows:Row[];admin:boolean;edit:(r:Row)=>void;remove:(r:Row)=>void}) {
+export function ClassList({rows,students=[],admin,edit,remove}:{rows:Row[];students?:Row[];admin:boolean;edit:(r:Row)=>void;remove:(r:Row)=>void}) {
  const [state,setState]=useState<ListState>(readState);
  useEffect(()=>{
   const params=new URLSearchParams();
@@ -33,8 +33,8 @@ export function ClassList({rows,admin,edit,remove}:{rows:Row[];admin:boolean;edi
  const start=(current-1)*state.limit;
  return <section className="panel table-panel">
   <div className="list-toolbar"><div className="search-box"><Search size={18}/><input aria-label="Search classes" placeholder="Search classes…" value={state.search} onChange={e=>setState(s=>({...s,search:e.target.value,page:1}))}/></div><span className="muted">{matched.length} records</span></div>
-  <div className="table-scroll"><table><thead><tr><th>Class name</th><th>Section</th><th>Room</th>{admin&&<th>Actions</th>}</tr></thead>
-   <tbody>{matched.slice(start,start+state.limit).map(r=><tr key={r.id}><td>{r.name}</td><td>{r.section}</td><td>{r.room}</td>
+  <div className="table-scroll"><table><thead><tr><th>Class name</th><th>Section</th><th>Room</th><th>Students</th>{admin&&<th>Actions</th>}</tr></thead>
+   <tbody>{matched.slice(start,start+state.limit).map(r=><tr key={r.id}><td><b>{r.name}</b></td><td>{r.section}</td><td>{r.room}</td><td>{students.filter(s=>s.classId===r.id).length}</td>
     {admin&&<td><div className="actions"><button className="icon-button" aria-label={'Edit '+r.name} onClick={()=>edit(r)}><Pencil size={16}/></button><button className="icon-button danger" aria-label={'Delete '+r.name} onClick={()=>remove(r)}><Trash2 size={16}/></button></div></td>}
    </tr>)}</tbody></table>{!matched.length&&<div className="empty">No classes found.</div>}
   </div>

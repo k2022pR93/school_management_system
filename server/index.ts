@@ -5,6 +5,8 @@ import { pool, hashPassword, checkPassword, tokenHash } from './db';
 import { apiActivityLogger, readSmsLogContent, readSmsLogFileNames } from './api-logger';
 import { cleanupStudentUploads, createStudentExtraRouter, generateAdmissionNo, recordStudentHistory } from './students-extra';
 import { cleanupStaffUploads, createTeacherExtraRouter, generateEmployeeId } from './teachers-extra';
+import { createAcademicRouter } from './academic';
+import { createFeesMgmtRouter } from './fees-mgmt';
 import { defaultFeeCategories, entities, fields, type Entity, type Role, type User } from '../shared/model';
 const app = express();
 app.use(apiActivityLogger);
@@ -317,6 +319,8 @@ app.get('/api/logs',auth,admin,wrap(async(req,res)=>{
 }));
 app.use('/api/students', createStudentExtraRouter(auth, admin));
 app.use('/api/teachers', createTeacherExtraRouter(auth, admin));
+app.use('/api/academic', createAcademicRouter(auth, admin));
+app.use('/api/fees-mgmt', createFeesMgmtRouter(auth, admin));
 app.use('/api',(_req,res)=>res.status(404).json({error:'Endpoint not found.'}));
 app.use(express.static(resolve('dist')));
 app.get('*',(_req,res)=>res.sendFile(resolve('dist/index.html')));
