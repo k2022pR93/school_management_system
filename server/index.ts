@@ -9,12 +9,13 @@ import { createAcademicRouter } from './academic';
 import { createFeesMgmtRouter } from './fees-mgmt';
 import { createAttendanceMgmtRouter } from './attendance-mgmt';
 import { createExamsRouter } from './exams';
+import { createHomeworkRouter } from './homework';
 import { defaultFeeCategories, entities, fields, type Entity, type Role, type User } from '../shared/model';
 const app = express();
 app.use(apiActivityLogger);
 const jsonParser = express.json({limit:'100kb'});
 app.use((req,res,next)=>{
- if(req.method==='POST' && /^\/api\/(students|teachers)\/[^/]+\/documents\/?$/.test(req.path)) {next();return;}
+ if(req.method==='POST' && (/^\/api\/(students|teachers)\/[^/]+\/documents\/?$/.test(req.path) || /^\/api\/homework\/[^/]+\/(attachments|submit)\/?$/.test(req.path))) {next();return;}
  jsonParser(req,res,next);
 });
 type AuthRequest = Request & { user?: User & { studentIds: string[] } };
@@ -325,6 +326,7 @@ app.use('/api/academic', createAcademicRouter(auth, admin));
 app.use('/api/fees-mgmt', createFeesMgmtRouter(auth, admin));
 app.use('/api/attendance-mgmt', createAttendanceMgmtRouter(auth, admin));
 app.use('/api/exams-mgmt', createExamsRouter(auth, admin));
+app.use('/api/homework', createHomeworkRouter(auth, admin));
 app.use('/api',(_req,res)=>res.status(404).json({error:'Endpoint not found.'}));
 app.use(express.static(resolve('dist')));
 app.get('*',(_req,res)=>res.sendFile(resolve('dist/index.html')));

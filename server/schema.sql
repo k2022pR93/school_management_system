@@ -705,3 +705,61 @@ CREATE TABLE IF NOT EXISTS result_notifications (
  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS result_notif_exam_idx ON result_notifications ("examId", "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS homework (
+ id text PRIMARY KEY,
+ title text NOT NULL,
+ description text NOT NULL DEFAULT '',
+ "homeworkType" text NOT NULL DEFAULT 'Homework' CHECK ("homeworkType" IN ('Homework','Assignment','Project','Worksheet')),
+ "classId" text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+ subject text NOT NULL,
+ "teacherId" text REFERENCES teachers(id) ON DELETE SET NULL,
+ "assignedDate" text NOT NULL,
+ "dueDate" text NOT NULL,
+ "maxMarks" numeric(6,2) NOT NULL DEFAULT 10,
+ status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Closed','Draft')),
+ "createdBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS homework_class_idx ON homework ("classId", "dueDate" DESC);
+CREATE TABLE IF NOT EXISTS homework_attachments (
+ id text PRIMARY KEY,
+ "homeworkId" text NOT NULL REFERENCES homework(id) ON DELETE CASCADE,
+ "fileName" text NOT NULL,
+ "storedName" text NOT NULL,
+ "mimeType" text NOT NULL,
+ "fileSize" integer NOT NULL DEFAULT 0,
+ "uploadedBy" text NOT NULL DEFAULT '',
+ "uploadedAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hw_att_hw_idx ON homework_attachments ("homeworkId");
+CREATE TABLE IF NOT EXISTS homework_submissions (
+ id text PRIMARY KEY,
+ "homeworkId" text NOT NULL REFERENCES homework(id) ON DELETE CASCADE,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "submissionText" text NOT NULL DEFAULT '',
+ "fileName" text NOT NULL DEFAULT '',
+ "storedName" text NOT NULL DEFAULT '',
+ "mimeType" text NOT NULL DEFAULT '',
+ "fileSize" integer NOT NULL DEFAULT 0,
+ "submittedAt" text NOT NULL,
+ status text NOT NULL DEFAULT 'Submitted' CHECK (status IN ('Submitted','Late','Evaluated','Resubmit')),
+ "marksObtained" numeric(6,2),
+ feedback text NOT NULL DEFAULT '',
+ "evaluatedBy" text NOT NULL DEFAULT '',
+ "evaluatedAt" text NOT NULL DEFAULT '',
+ UNIQUE ("homeworkId", "studentId")
+);
+CREATE INDEX IF NOT EXISTS hw_sub_hw_idx ON homework_submissions ("homeworkId", status);
+CREATE TABLE IF NOT EXISTS homework_notifications (
+ id text PRIMARY KEY,
+ "homeworkId" text REFERENCES homework(id) ON DELETE SET NULL,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "recipientName" text NOT NULL DEFAULT '',
+ phone text NOT NULL DEFAULT '',
+ message text NOT NULL,
+ provider text NOT NULL DEFAULT 'Simulated (Log)',
+ status text NOT NULL DEFAULT 'Sent' CHECK (status IN ('Sent','Queued','Failed')),
+ "sentBy" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hw_notif_created_idx ON homework_notifications ("createdAt" DESC);

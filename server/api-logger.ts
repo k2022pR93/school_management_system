@@ -22,6 +22,7 @@ export const knownApiFiles = [
   'fee-structures.ts',
   'fees.ts',
   'grades.ts',
+  'homework.ts',
   'lessons.ts',
   'students.ts',
   'teachers.ts',
@@ -42,6 +43,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/attendance/batch') return 'attendance.ts';
   if (clean === '/api/attendance-mgmt' || clean.startsWith('/api/attendance-mgmt/')) return 'attendance.ts';
   if (clean === '/api/exams-mgmt' || clean.startsWith('/api/exams-mgmt/')) return 'grades.ts';
+  if (clean === '/api/homework' || clean.startsWith('/api/homework/')) return 'homework.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -159,6 +161,18 @@ function resolveApiEvent(method: string, path: string): string {
   if (clean === '/api/exams-mgmt/results') return 'EXAM_RESULTS_CALCULATE';
   if (clean === '/api/exams-mgmt/notifications/send') return 'EXAM_PARENT_NOTIFY_SEND';
   if (clean.startsWith('/api/exams-mgmt/notifications')) return `EXAM_NOTIFICATION_${m}`;
+
+  // Homework & Assignments events
+  if (/^\/api\/homework\/[^/]+\/attachments\/[^/]+\/download$/.test(clean)) return 'HOMEWORK_ATTACHMENT_DOWNLOAD';
+  if (/^\/api\/homework\/[^/]+\/attachments/.test(clean)) return `HOMEWORK_ATTACHMENT_${m}`;
+  if (/^\/api\/homework\/[^/]+\/submit$/.test(clean)) return 'HOMEWORK_SUBMIT';
+  if (/^\/api\/homework\/submissions\/[^/]+\/download$/.test(clean)) return 'HOMEWORK_SUBMISSION_DOWNLOAD';
+  if (/^\/api\/homework\/submissions\/[^/]+\/evaluate$/.test(clean)) return 'HOMEWORK_EVALUATE';
+  if (clean.startsWith('/api/homework/submissions')) return 'HOMEWORK_SUBMISSIONS_VIEW';
+  if (clean === '/api/homework/reports/pending') return 'HOMEWORK_PENDING_REPORT';
+  if (clean === '/api/homework/notifications/send') return 'HOMEWORK_PARENT_NOTIFY_SEND';
+  if (clean.startsWith('/api/homework/notifications')) return `HOMEWORK_NOTIFICATION_${m}`;
+  if (clean === '/api/homework' || /^\/api\/homework\/[^/]+$/.test(clean)) return `HOMEWORK_${m}`;
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {
