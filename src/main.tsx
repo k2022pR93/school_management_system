@@ -51,6 +51,10 @@ import { TransportFleetSection } from './transport/TransportFleetSection';
 import { TransportRoutesSection } from './transport/TransportRoutesSection';
 import { TransportAssignmentsSection } from './transport/TransportAssignmentsSection';
 import { TransportTrackingSection } from './transport/TransportTrackingSection';
+import { PortalReceiptsSection } from './portal/PortalReceiptsSection';
+import { PortalNotificationsSection } from './portal/PortalNotificationsSection';
+import { PortalLeavesSection } from './portal/PortalLeavesSection';
+import { PortalMessagesSection } from './portal/PortalMessagesSection';
 import './style.css';
 import './sidebar.css';
 type AcademicPage = 'academicYears'|'academicSubjects'|'academicSyllabus'|'academicCalendar'|'academicSubstitutes';
@@ -112,12 +116,20 @@ const transportSubMenu: { page: TransportSubPage; label: string }[] = [
  {page:'transportTracking',label:'GPS & Bus Alerts'}
 ];
 function isTransportSection(p: Page): p is TransportSubPage { return transportSubMenu.some(s=>s.page===p); }
-type Page = 'dashboard'|'accounts'|'apiLogs'|'registration'|'studentProfile'|'studentEdit'|'teacherRegistration'|'teacherProfile'|'teacherEdit'|AcademicPage|'feePayments'|'feeAdjustments'|'feeRefunds'|'feeReports'|'attendanceStaff'|'attendanceCorrections'|'attendanceReports'|'attendanceDevices'|'examManage'|'examMarks'|'examResults'|'examAnalytics'|HomeworkSubPage|LibrarySubPage|TransportSubPage|Entity;
-const icons: Record<Page, typeof LayoutDashboard> = {dashboard:LayoutDashboard,students:UsersRound,registration:Plus,studentProfile:UsersRound,studentEdit:Pencil,teachers:UserCheck,teacherRegistration:Plus,teacherProfile:UserCheck,teacherEdit:Pencil,classes:School,academicYears:School,academicSubjects:School,academicSyllabus:School,academicCalendar:CalendarDays,academicSubstitutes:UserCheck,attendance:CalendarCheck,attendanceStaff:UserCheck,attendanceCorrections:Pencil,attendanceReports:CalendarDays,attendanceDevices:CalendarCheck,grades:GraduationCap,examManage:GraduationCap,examMarks:Pencil,examResults:GraduationCap,examAnalytics:GraduationCap,homework:BookOpen,homeworkSubmissions:Pencil,homeworkReports:CalendarDays,library:Library,libraryCirculation:BookOpen,libraryCards:KeyRound,libraryReports:CalendarDays,transport:Bus,transportRoutes:Bus,transportAssignments:UsersRound,transportTracking:Bus,fees:Wallet,feePayments:Wallet,feeAdjustments:Wallet,feeRefunds:Wallet,feeReports:Wallet,lessons:CalendarDays,announcements:Megaphone,accounts:KeyRound,apiLogs:ScrollText};
+type PortalHubPage = 'portalReceipts'|'portalNotifications'|'portalLeaves'|'portalMessages';
+const portalHubSubMenu: { page: PortalHubPage; label: string }[] = [
+ {page:'portalReceipts',label:'Receipts & Results'},
+ {page:'portalNotifications',label:'Notifications Inbox'},
+ {page:'portalLeaves',label:'Leave Requests'},
+ {page:'portalMessages',label:'Teacher Messages'}
+];
+function isPortalHubSection(p: Page): p is PortalHubPage { return portalHubSubMenu.some(s=>s.page===p); }
+type Page = 'dashboard'|'accounts'|'apiLogs'|'registration'|'studentProfile'|'studentEdit'|'teacherRegistration'|'teacherProfile'|'teacherEdit'|AcademicPage|'feePayments'|'feeAdjustments'|'feeRefunds'|'feeReports'|'attendanceStaff'|'attendanceCorrections'|'attendanceReports'|'attendanceDevices'|'examManage'|'examMarks'|'examResults'|'examAnalytics'|HomeworkSubPage|LibrarySubPage|TransportSubPage|PortalHubPage|Entity;
+const icons: Record<Page, typeof LayoutDashboard> = {dashboard:LayoutDashboard,students:UsersRound,registration:Plus,studentProfile:UsersRound,studentEdit:Pencil,teachers:UserCheck,teacherRegistration:Plus,teacherProfile:UserCheck,teacherEdit:Pencil,classes:School,academicYears:School,academicSubjects:School,academicSyllabus:School,academicCalendar:CalendarDays,academicSubstitutes:UserCheck,attendance:CalendarCheck,attendanceStaff:UserCheck,attendanceCorrections:Pencil,attendanceReports:CalendarDays,attendanceDevices:CalendarCheck,grades:GraduationCap,examManage:GraduationCap,examMarks:Pencil,examResults:GraduationCap,examAnalytics:GraduationCap,homework:BookOpen,homeworkSubmissions:Pencil,homeworkReports:CalendarDays,library:Library,libraryCirculation:BookOpen,libraryCards:KeyRound,libraryReports:CalendarDays,transport:Bus,transportRoutes:Bus,transportAssignments:UsersRound,transportTracking:Bus,portalReceipts:Wallet,portalNotifications:Megaphone,portalLeaves:CalendarDays,portalMessages:Megaphone,fees:Wallet,feePayments:Wallet,feeAdjustments:Wallet,feeRefunds:Wallet,feeReports:Wallet,lessons:CalendarDays,announcements:Megaphone,accounts:KeyRound,apiLogs:ScrollText};
 type Account = User & {studentIds:string[]};
-const adminPages:Page[]=['dashboard','students','registration','studentProfile','studentEdit','teachers','teacherRegistration','teacherProfile','teacherEdit','classes','academicYears','academicSubjects','academicSyllabus','academicCalendar','academicSubstitutes','attendance','attendanceStaff','attendanceCorrections','attendanceReports','attendanceDevices','grades','examManage','examMarks','examResults','examAnalytics','homework','homeworkSubmissions','homeworkReports','library','libraryCirculation','libraryCards','libraryReports','transport','transportRoutes','transportAssignments','transportTracking','lessons','fees','feePayments','feeAdjustments','feeRefunds','feeReports','announcements','accounts','apiLogs'];
-const portalPages:Page[]=['dashboard','attendance','grades','homework','library','transport','lessons','fees','announcements'];
-const teacherPages:Page[]=['dashboard','classes','attendance','grades','homework','homeworkSubmissions','homeworkReports','library','lessons','announcements'];
+const adminPages:Page[]=['dashboard','students','registration','studentProfile','studentEdit','teachers','teacherRegistration','teacherProfile','teacherEdit','classes','academicYears','academicSubjects','academicSyllabus','academicCalendar','academicSubstitutes','attendance','attendanceStaff','attendanceCorrections','attendanceReports','attendanceDevices','grades','examManage','examMarks','examResults','examAnalytics','homework','homeworkSubmissions','homeworkReports','library','libraryCirculation','libraryCards','libraryReports','transport','transportRoutes','transportAssignments','transportTracking','portalLeaves','portalMessages','lessons','fees','feePayments','feeAdjustments','feeRefunds','feeReports','announcements','accounts','apiLogs'];
+const portalPages:Page[]=['dashboard','attendance','grades','homework','library','transport','portalReceipts','portalNotifications','portalLeaves','portalMessages','lessons','fees','announcements'];
+const teacherPages:Page[]=['dashboard','classes','attendance','grades','homework','homeworkSubmissions','homeworkReports','library','portalLeaves','portalMessages','lessons','announcements'];
 const pagePaths:Record<Page,string> = {
  dashboard:'/dashboard',students:'/students',registration:'/students/register',studentProfile:'/students',studentEdit:'/students',
  teachers:'/teachers',teacherRegistration:'/teachers/register',teacherProfile:'/teachers',teacherEdit:'/teachers',
@@ -128,6 +140,7 @@ const pagePaths:Record<Page,string> = {
  homework:'/homework',homeworkSubmissions:'/homework/submissions',homeworkReports:'/homework/reports',
  library:'/library',libraryCirculation:'/library/circulation',libraryCards:'/library/cards',libraryReports:'/library/reports',
  transport:'/transport',transportRoutes:'/transport/routes',transportAssignments:'/transport/assignments',transportTracking:'/transport/tracking',
+ portalReceipts:'/portal/receipts',portalNotifications:'/portal/notifications',portalLeaves:'/portal/leaves',portalMessages:'/portal/messages',
  lessons:'/timetable',fees:'/fees',
  feePayments:'/fees/payments',feeAdjustments:'/fees/adjustments',feeRefunds:'/fees/refunds',feeReports:'/fees/reports',
  announcements:'/announcements',accounts:'/accounts',apiLogs:'/api-logs'
@@ -167,6 +180,8 @@ function pageLabel(page:Page) {
  if(libSub) return page==='library'?'Library':'Library / '+libSub.label;
  const trSub=transportSubMenu.find(s=>s.page===page);
  if(trSub) return page==='transport'?'Transport':'Transport / '+trSub.label;
+ const phSub=portalHubSubMenu.find(s=>s.page===page);
+ if(phSub) return phSub.label;
  return page==='dashboard'?'Dashboard':page==='accounts'?'Portal accounts':page==='apiLogs'?'API logs':page==='registration'?'Student registration':page==='studentProfile'?'Student profile':page==='studentEdit'?'Edit student':page==='teacherRegistration'?'Teacher registration':page==='teacherProfile'?'Teacher profile':page==='teacherEdit'?'Edit teacher':labels[page as Entity];
 }
 function readDemo(): Database {
@@ -229,6 +244,7 @@ function App() {
  const [homeworkExpanded,setHomeworkExpanded]=useState(()=>isHomeworkSection(pageFromPath()));
  const [libraryExpanded,setLibraryExpanded]=useState(()=>isLibrarySection(pageFromPath()));
  const [transportExpanded,setTransportExpanded]=useState(()=>isTransportSection(pageFromPath()));
+ const [portalHubExpanded,setPortalHubExpanded]=useState(()=>isPortalHubSection(pageFromPath()));
  useEffect(()=>{
   const media=window.matchMedia('(max-width: 800px)');
   const change=()=>{setMobileNav(media.matches);setMenu(false);};
@@ -298,6 +314,7 @@ function App() {
   if(isHomeworkSection(p)) setHomeworkExpanded(true);
   if(isLibrarySection(p)) setLibraryExpanded(true);
   if(isTransportSection(p)) setTransportExpanded(true);
+  if(isPortalHubSection(p)) setPortalHubExpanded(true);
  }
  function goStudent(id:string,mode:'studentProfile'|'studentEdit') {
   window.history.pushState(null,'','/students/'+encodeURIComponent(id)+(mode==='studentEdit'?'/edit':''));
@@ -427,7 +444,7 @@ function App() {
    <div className="brand side-brand"><BrandMark/><span>Campusly</span><button className="mobile-close icon-button" aria-label="Close navigation" onClick={()=>setMenu(false)}><X size={20}/></button></div>
    <div className="school-switch"><span className="school-icon"><School size={20}/></span><div><b>Oakridge Academy</b><small>School workspace</small></div></div>
    <div className="nav-caption">WORKSPACE</div>
-   <nav>{pages.filter(p=>p!=='registration'&&p!=='studentProfile'&&p!=='studentEdit'&&p!=='teacherRegistration'&&p!=='teacherProfile'&&p!=='teacherEdit'&&!(isAcademicSection(p)&&p!=='academicYears')&&!(isFeesSection(p)&&p!=='fees')&&!(isAttendanceSection(p)&&p!=='attendance')&&!(isExamsSection(p)&&p!=='grades')&&!(isHomeworkSection(p)&&p!=='homework')&&!(isLibrarySection(p)&&p!=='library')&&!(isTransportSection(p)&&p!=='transport')).map(p=>{const Icon=icons[p];const hwCanExpand=p==='homework'&&(user.role==='admin'||user.role==='teacher');return <React.Fragment key={p}><div className="nav-group"><button className={'nav-item '+(page===p||(p==='students'&&['registration','studentProfile','studentEdit'].includes(page))||(p==='teachers'&&['teacherRegistration','teacherProfile','teacherEdit'].includes(page))||(p==='academicYears'&&isAcademicSection(page))||(p==='fees'&&user.role==='admin'&&isFeesSection(page))||(p==='attendance'&&user.role==='admin'&&isAttendanceSection(page))||(p==='grades'&&user.role==='admin'&&isExamsSection(page))||(hwCanExpand&&isHomeworkSection(page))||(p==='library'&&user.role==='admin'&&isLibrarySection(page))||(p==='transport'&&user.role==='admin'&&isTransportSection(page))?'active':'')} onClick={()=>go(p)}><Icon size={19}/><span>{p==='academicYears'?'Academic':p==='grades'&&user.role==='admin'?'Exams & Grades':pageLabel(p)}</span></button>
+   <nav>{pages.filter(p=>p!=='registration'&&p!=='studentProfile'&&p!=='studentEdit'&&p!=='teacherRegistration'&&p!=='teacherProfile'&&p!=='teacherEdit'&&!(isAcademicSection(p)&&p!=='academicYears')&&!(isFeesSection(p)&&p!=='fees')&&!(isAttendanceSection(p)&&p!=='attendance')&&!(isExamsSection(p)&&p!=='grades')&&!(isHomeworkSection(p)&&p!=='homework')&&!(isLibrarySection(p)&&p!=='library')&&!(isTransportSection(p)&&p!=='transport')&&!((user.role==='parent'||user.role==='student')&&isPortalHubSection(p)&&p!=='portalReceipts')).map(p=>{const Icon=icons[p];const hwCanExpand=p==='homework'&&(user.role==='admin'||user.role==='teacher');const phCanExpand=(user.role==='parent'||user.role==='student')&&p==='portalReceipts';return <React.Fragment key={p}><div className="nav-group"><button className={'nav-item '+(page===p||(p==='students'&&['registration','studentProfile','studentEdit'].includes(page))||(p==='teachers'&&['teacherRegistration','teacherProfile','teacherEdit'].includes(page))||(p==='academicYears'&&isAcademicSection(page))||(p==='fees'&&user.role==='admin'&&isFeesSection(page))||(p==='attendance'&&user.role==='admin'&&isAttendanceSection(page))||(p==='grades'&&user.role==='admin'&&isExamsSection(page))||(hwCanExpand&&isHomeworkSection(page))||(p==='library'&&user.role==='admin'&&isLibrarySection(page))||(p==='transport'&&user.role==='admin'&&isTransportSection(page))||(phCanExpand&&isPortalHubSection(page))?'active':'')} onClick={()=>go(p)}><Icon size={19}/><span>{p==='academicYears'?'Academic':p==='grades'&&user.role==='admin'?'Exams & Grades':phCanExpand?(user.role==='parent'?'Parent Hub':'Student Hub'):p==='portalLeaves'?'Student Leaves':p==='portalMessages'?'Parent Messages':pageLabel(p)}</span></button>
     {p==='students'&&user.role==='admin'&&<button className="nav-expand" aria-label={studentsExpanded?'Collapse Students submenu':'Expand Students submenu'} aria-expanded={studentsExpanded} onClick={()=>setStudentsExpanded(v=>!v)}>{studentsExpanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button>}
     {p==='teachers'&&user.role==='admin'&&<button className="nav-expand" aria-label={teachersExpanded?'Collapse Teachers submenu':'Expand Teachers submenu'} aria-expanded={teachersExpanded} onClick={()=>setTeachersExpanded(v=>!v)}>{teachersExpanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button>}
     {p==='academicYears'&&user.role==='admin'&&<button className="nav-expand" aria-label={academicExpanded?'Collapse Academic submenu':'Expand Academic submenu'} aria-expanded={academicExpanded} onClick={()=>setAcademicExpanded(v=>!v)}>{academicExpanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button>}
@@ -436,6 +453,7 @@ function App() {
     {hwCanExpand&&<button className="nav-expand" aria-label={homeworkExpanded?'Collapse Homework submenu':'Expand Homework submenu'} aria-expanded={homeworkExpanded} onClick={()=>setHomeworkExpanded(v=>!v)}>{homeworkExpanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button>}
     {p==='library'&&user.role==='admin'&&<button className="nav-expand" aria-label={libraryExpanded?'Collapse Library submenu':'Expand Library submenu'} aria-expanded={libraryExpanded} onClick={()=>setLibraryExpanded(v=>!v)}>{libraryExpanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button>}
     {p==='transport'&&user.role==='admin'&&<button className="nav-expand" aria-label={transportExpanded?'Collapse Transport submenu':'Expand Transport submenu'} aria-expanded={transportExpanded} onClick={()=>setTransportExpanded(v=>!v)}>{transportExpanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button>}
+    {phCanExpand&&<button className="nav-expand" aria-label={portalHubExpanded?'Collapse Hub submenu':'Expand Hub submenu'} aria-expanded={portalHubExpanded} onClick={()=>setPortalHubExpanded(v=>!v)}>{portalHubExpanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button>}
     {p==='fees'&&user.role==='admin'&&<button className="nav-expand" aria-label={feesExpanded?'Collapse Fees submenu':'Expand Fees submenu'} aria-expanded={feesExpanded} onClick={()=>setFeesExpanded(v=>!v)}>{feesExpanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button>}</div>
     {p==='students'&&user.role==='admin'&&studentsExpanded&&<div className="student-subnav">
      <button className={page==='students'?'selected':''} onClick={()=>go('students')}>Student list</button>
@@ -462,6 +480,9 @@ function App() {
     </div>}
     {p==='transport'&&user.role==='admin'&&transportExpanded&&<div className="student-subnav">
      {transportSubMenu.map(sub=><button key={sub.page} className={page===sub.page?'selected':''} onClick={()=>go(sub.page)}>{sub.label}</button>)}
+    </div>}
+    {phCanExpand&&portalHubExpanded&&<div className="student-subnav">
+     {portalHubSubMenu.map(sub=><button key={sub.page} className={page===sub.page?'selected':''} onClick={()=>go(sub.page)}>{sub.label}</button>)}
     </div>}
     {p==='fees'&&user.role==='admin'&&feesExpanded&&<div className="student-subnav">
      {feesSubMenu.map(sub=><button key={sub.page} className={page===sub.page?'selected':''} onClick={()=>go(sub.page)}>{sub.label}</button>)}
@@ -578,6 +599,14 @@ function App() {
      {dataReady?<TransportAssignmentsSection db={db}/>:<div className="panel muted">Loading assignments…</div>}
     </>:page==='transportTracking'?<>
      {dataReady?<TransportTrackingSection/>:<div className="panel muted">Loading GPS tracking…</div>}
+    </>:page==='portalReceipts'?<>
+     {dataReady?<PortalReceiptsSection db={db}/>:<div className="panel muted">Loading receipts &amp; results…</div>}
+    </>:page==='portalNotifications'?<>
+     {dataReady?<PortalNotificationsSection/>:<div className="panel muted">Loading notifications…</div>}
+    </>:page==='portalLeaves'?<>
+     {dataReady?<PortalLeavesSection db={db} user={user}/>:<div className="panel muted">Loading leave requests…</div>}
+    </>:page==='portalMessages'?<>
+     {dataReady?<PortalMessagesSection db={db} user={user}/>:<div className="panel muted">Loading messages…</div>}
     </>:activeEntity?<>
      <div className="page-heading"><div><div className="eyebrow"><span/> SCHOOL WORKSPACE</div><h1>{labels[activeEntity]}</h1><p>{user.role==='admin'?'Manage school '+labels[activeEntity].toLowerCase()+' records.':'View your '+labels[activeEntity].toLowerCase()+' records.'}</p></div>
       {user.role==='admin'&&<div className="heading-actions"><button className="primary" onClick={()=>setEditing({entity:activeEntity})}><Plus size={18}/> Add {singular(activeEntity)}</button></div>}</div>

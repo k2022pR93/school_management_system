@@ -602,6 +602,27 @@ async function main() {
     );
     addCount('transport_notifications', tnr.rowCount);
 
+    // ── 8. Parent Portal Sample Data (Leaves & Messages) ──
+    const slr1 = await client.query(
+      'INSERT INTO student_leaves (id,"studentId","leaveType","startDate","endDate",days,reason,status,"appliedBy") VALUES ($1,$2,\'Sick Leave\',$3,$4,2,\'Mild fever — doctor advised rest\',\'Pending\',\'parent@campusly.edu\') ON CONFLICT DO NOTHING',
+      [seedId('sleave', activeStudents[0].id, '1'), activeStudents[0].id, dayOffset(2), dayOffset(3)]
+    );
+    const slr2 = await client.query(
+      'INSERT INTO student_leaves (id,"studentId","leaveType","startDate","endDate",days,reason,status,"appliedBy","reviewedBy","reviewedAt") VALUES ($1,$2,\'Family Event\',$3,$3,1,\'Family wedding\',\'Approved\',\'parent@campusly.edu\',\'admin@campusly.edu\',$4) ON CONFLICT DO NOTHING',
+      [seedId('sleave', activeStudents[0].id, '2'), activeStudents[0].id, dayOffset(-5), new Date().toISOString()]
+    );
+    addCount('student_leaves', (slr1.rowCount || 0) + (slr2.rowCount || 0));
+
+    const pmr1 = await client.query(
+      'INSERT INTO parent_messages (id,"studentId","teacherId","senderRole","senderId","senderName",subject,body) VALUES ($1,$2,$3,\'parent\',\'seed-parent\',\'Parent / Guardian\',\'Homework clarification\',\'Hello, could you share extra practice questions for Chapter 4?\') ON CONFLICT DO NOTHING',
+      [seedId('pmsg', activeStudents[0].id, '1'), activeStudents[0].id, sampleTeacher.id]
+    );
+    const pmr2 = await client.query(
+      'INSERT INTO parent_messages (id,"studentId","teacherId","senderRole","senderId","senderName",subject,body) VALUES ($1,$2,$3,\'teacher\',$4,$5,\'Re: Homework clarification\',\'Sure! I have attached a worksheet under Homework -> Algebra Worksheet.\') ON CONFLICT DO NOTHING',
+      [seedId('pmsg', activeStudents[0].id, '2'), activeStudents[0].id, sampleTeacher.id, sampleTeacher.id, sampleTeacher.name]
+    );
+    addCount('parent_messages', (pmr1.rowCount || 0) + (pmr2.rowCount || 0));
+
     await client.query('COMMIT');
     console.log('Seeded fake testing records successfully!');
     console.log('Newly inserted rows:', counts);

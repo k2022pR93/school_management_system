@@ -25,6 +25,7 @@ export const knownApiFiles = [
   'homework.ts',
   'lessons.ts',
   'library.ts',
+  'portal.ts',
   'students.ts',
   'teachers.ts',
   'transport.ts',
@@ -48,6 +49,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/homework' || clean.startsWith('/api/homework/')) return 'homework.ts';
   if (clean === '/api/library' || clean.startsWith('/api/library/')) return 'library.ts';
   if (clean === '/api/transport' || clean.startsWith('/api/transport/')) return 'transport.ts';
+  if (clean === '/api/portal' || clean.startsWith('/api/portal/')) return 'portal.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -206,6 +208,14 @@ function resolveApiEvent(method: string, path: string): string {
   if (clean.startsWith('/api/transport/gps/logs')) return 'TRANSPORT_GPS_LOGS_VIEW';
   if (clean === '/api/transport/notifications/send') return 'TRANSPORT_PARENT_NOTIFY_SEND';
   if (clean.startsWith('/api/transport/notifications')) return `TRANSPORT_NOTIFICATION_${m}`;
+
+  // Parent Portal & Communication events
+  if (clean === '/api/portal/fee-receipts') return 'PORTAL_FEE_RECEIPTS_VIEW';
+  if (clean === '/api/portal/results') return 'PORTAL_RESULTS_VIEW';
+  if (clean === '/api/portal/notifications') return 'PORTAL_NOTIFICATIONS_VIEW';
+  if (/^\/api\/portal\/leaves\/[^/]+\/decision$/.test(clean)) return 'STUDENT_LEAVE_DECISION';
+  if (clean.startsWith('/api/portal/leaves')) return `STUDENT_LEAVE_${m}`;
+  if (clean.startsWith('/api/portal/messages')) return `PARENT_TEACHER_MESSAGE_${m}`;
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {

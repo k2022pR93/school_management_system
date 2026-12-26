@@ -965,3 +965,31 @@ CREATE TABLE IF NOT EXISTS transport_notifications (
  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS transport_notif_created_idx ON transport_notifications ("createdAt" DESC);
+CREATE TABLE IF NOT EXISTS student_leaves (
+ id text PRIMARY KEY,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "leaveType" text NOT NULL DEFAULT 'Sick Leave',
+ "startDate" text NOT NULL,
+ "endDate" text NOT NULL,
+ days integer NOT NULL DEFAULT 1,
+ reason text NOT NULL,
+ status text NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Approved','Rejected')),
+ "appliedBy" text NOT NULL DEFAULT '',
+ "reviewedBy" text NOT NULL DEFAULT '',
+ "reviewNote" text NOT NULL DEFAULT '',
+ "createdAt" timestamptz NOT NULL DEFAULT now(),
+ "reviewedAt" text NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS student_leaves_student_idx ON student_leaves ("studentId", "createdAt" DESC);
+CREATE TABLE IF NOT EXISTS parent_messages (
+ id text PRIMARY KEY,
+ "studentId" text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ "teacherId" text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+ "senderRole" text NOT NULL CHECK ("senderRole" IN ('parent','student','teacher','admin')),
+ "senderId" text NOT NULL,
+ "senderName" text NOT NULL,
+ subject text NOT NULL,
+ body text NOT NULL,
+ "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS parent_msg_thread_idx ON parent_messages ("studentId", "teacherId", "createdAt" DESC);
