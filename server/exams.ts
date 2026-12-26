@@ -221,9 +221,24 @@ async function computeResultsForExam(examId: string, classIdFilter = '') {
 
 export function createExamsRouter(auth: RequestHandler, admin: RequestHandler) {
   const router = Router();
+  const staffOnly: RequestHandler = (req: AuthRequest, res: Response, next: NextFunction) => {
+    if (req.user?.role !== 'admin' && req.user?.role !== 'teacher') {
+      res.status(403).json({ error: 'Admin or teacher access required.' });
+      return;
+    }
+    next();
+  };
+  async function teacherClassIds(teacherId?: string): Promise<string[]> {
+    if (!teacherId) return [];
+    const [lRes, tcRes] = await Promise.all([
+      pool.query('SELECT DISTINCT "classId" FROM lessons WHERE "teacherId"=$1', [teacherId]),
+      pool.query('SELECT DISTINCT "classId" FROM teacher_classes WHERE "teacherId"=$1', [teacherId])
+    ]);
+    return Array.from(new Set([...lRes.rows.map(r => String(r.classId)), ...tcRes.rows.map(r => String(r.classId))]));
+  }
 
   // ── Grade Scales ──
-  router.get('/grade-scales', auth, admin, wrap(async (_req, res) => {
+  router.get('/grade-scales', auth, staffOnly, wrap(async (_req, res) => {
     res.json({ scales: await loadScales() });
   }));
 
@@ -270,7 +285,7 @@ export function createExamsRouter(auth: RequestHandler, admin: RequestHandler) {
   }));
 
   // ── Exams ──
-  router.get('/exams', auth, admin, wrap(async (req, res) => {
+  router.get('/exams', auth, staffOnly, wrap(async (req, res) => {
     const ay = str(req.query.academicYear, 20);
     const r = ay
       ? await pool.query('SELECT * FROM exams WHERE "academicYear"=$1 ORDER BY "createdAt" DESC', [ay])
@@ -322,7 +337,7 @@ export function createExamsRouter(auth: RequestHandler, admin: RequestHandler) {
   }));
 
   // ── Exam Schedules ──
-  router.get('/schedules', auth, admin, wrap(async (req, res) => {
+  router.get('/schedules', auth, staffOnly, wrap(async (req, res) => {
     const examId = str(req.query.examId, 100);
     const classId = str(req.query.classId, 100);
     const clauses: string[] = [];
@@ -367,11 +382,15 @@ export function createExamsRouter(auth: RequestHandler, admin: RequestHandler) {
   }));
 
   // ── Subject-wise Marks Entry (Theory + Practical + Internal) ──
-  router.get('/marks', auth, admin, wrap(async (req, res) => {
+  router.get('/marks', auth, staffOnly, wrap(async (req, res) => {
     const examId = str(req.query.examId, 100);
     const classId = str(req.query.classId, 100);
     const subject = str(req.query.subject, 120);
     if (!examId) return res.status(400).json({ error: 'examId is required.' });
+    if (req.user?.role === 'teacher' && classId) {
+      const allowed = await teacherClassIds(req.user.teacherId);
+      if (!allowed.includes(classId)) return res.status(403).json({ error: 'Class access required.' });
+    }
     const clauses = ['"examId"=$1'];
     const values: unknown[] = [examId];
     if (classId) { values.push(classId); clauses.push(`"classId"=$${values.length}`); }
@@ -388,7 +407,7 @@ export function createExamsRouter(auth: RequestHandler, admin: RequestHandler) {
     res.json({ marks });
   }));
 
-  router.post('/marks/bulk', auth, admin, wrap(async (req, res) => {
+  router.post('/marks/bulk', auth, staffOnly, wrap(async (req, res) => {
     const examId = str(req.body?.examId, 100);
     const classId = str(req.body?.classId, 100);
     const scheduleId = str(req.body?.scheduleId, 100) || null;
@@ -401,6 +420,10 @@ export function createExamsRouter(auth: RequestHandler, admin: RequestHandler) {
 
     if (!examId || !classId || !subject || !Array.isArray(entries) || !entries.length) {
       return res.status(400).json({ error: 'Exam, class, subject, and at least one student mark entry are required.' });
+    }
+    if (req.user?.role === 'teacher') {
+      const allowed = await teacherClassIds(req.user.teacherId);
+      if (!allowed.includes(classId)) return res.status(403).json({ error: 'You can only enter marks for your assigned classes.' });
     }
     if (theoryMax + practicalMax + internalMax <= 0) {
       return res.status(400).json({ error: 'Total maximum marks must be greater than zero.' });
@@ -465,12 +488,18 @@ export function createExamsRouter(auth: RequestHandler, admin: RequestHandler) {
   }));
 
   // ── Result Calculation, Ranking, Pass/Fail & Analytics ──
-  router.get('/results', auth, admin, wrap(async (req, res) => {
+  router.get('/results', auth, staffOnly, wrap(async (req, res) => {
     const examId = str(req.query.examId, 100);
     const classId = str(req.query.classId, 100);
     if (!examId) return res.status(400).json({ error: 'examId is required.' });
     const data = await computeResultsForExam(examId, classId);
     if (!data) return res.status(404).json({ error: 'Exam not found.' });
+    if (req.user?.role === 'teacher') {
+      const allowed = await teacherClassIds(req.user.teacherId);
+      const filtered = data.results.filter(r => allowed.includes(r.classId));
+      res.json({ ...data, results: filtered });
+      return;
+    }
     res.json(data);
   }));
 

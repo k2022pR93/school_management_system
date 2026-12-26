@@ -28,6 +28,7 @@ export const knownApiFiles = [
   'materials.ts',
   'portal.ts',
   'students.ts',
+  'teacher-portal.ts',
   'teachers.ts',
   'transport.ts',
   'unmatched.ts'
@@ -52,6 +53,7 @@ export function resolveApiFile(path: string): string {
   if (clean === '/api/transport' || clean.startsWith('/api/transport/')) return 'transport.ts';
   if (clean === '/api/portal' || clean.startsWith('/api/portal/')) return 'portal.ts';
   if (clean === '/api/materials' || clean.startsWith('/api/materials/')) return 'materials.ts';
+  if (clean === '/api/teacher-portal' || clean.startsWith('/api/teacher-portal/')) return 'teacher-portal.ts';
   if (clean === '/api/class-subjects' || clean.startsWith('/api/class-subjects/')) return 'class-subjects.ts';
   if (clean === '/api/fee-structures' || clean.startsWith('/api/fee-structures/')) return 'fee-structures.ts';
   if (clean === '/api/fee-categories' || clean.startsWith('/api/fee-categories/')) return 'fee-categories.ts';
@@ -222,6 +224,10 @@ function resolveApiEvent(method: string, path: string): string {
   // Study Materials events
   if (/^\/api\/materials\/[^/]+\/download$/.test(clean)) return 'STUDY_MATERIAL_DOWNLOAD';
   if (clean === '/api/materials' || /^\/api\/materials\/[^/]+$/.test(clean)) return `STUDY_MATERIAL_${m}`;
+
+  // Teacher Portal self-service events
+  if (clean === '/api/teacher-portal/my') return 'TEACHER_PORTAL_MY_VIEW';
+  if (clean === '/api/teacher-portal/leaves') return `TEACHER_SELF_LEAVE_${m}`;
 
   const recordMatch = clean.match(/^\/api\/records\/([^/]+)(?:\/|$)/);
   if (recordMatch) {
